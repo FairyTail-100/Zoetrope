@@ -21,7 +21,10 @@ ZoetropeJS pre-compiles `.mp4`/`.mov` clips with FFmpeg into multi-resolution We
 - [Workspace Guide](documentation/workspace.md): Monorepo layout, `.artifacts/`, and clean commands.
 - [Manifest JSON Schema](schema/v1.json): Draft 2020-12 schema for `manifest.json`.
 
-## Development checkout skills
+## Portable workflow skills
+
+- [Installation](skills/README.md) from the repository or an extracted archive.
+- [zoetrope-verify](skills/zoetrope-verify/SKILL.md) compares rendered pixels with reference frames using Chromium.
 
 - [zoetrope-engine](skills/zoetrope-engine/SKILL.md): Architecture overview and skill router.
 - [zoetrope-compile-video](skills/zoetrope-compile-video/SKILL.md): Transcoding videos into frame sequences, variants, and manifests.

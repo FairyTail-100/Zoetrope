@@ -1,36 +1,16 @@
-# Cloudflare CDN Caching Reference
+# Static path example
 
-## Complete `_headers` File
-
-Place this file in your static publishing directory (e.g., `public/_headers` or `dist/_headers`):
+Merge matching rules into the existing static asset headers configuration. Replace release-42 with the actual immutable release folder. Apply long lifetimes only to paths that will never be overwritten.
 
 ```text
-# Master manifests: Short TTL with stale-while-revalidate
-/assets/*/manifest.json
-  Cache-Control: public, max-age=60, s-maxage=300, stale-while-revalidate=86400
-  Access-Control-Allow-Origin: *
-  Content-Type: application/json; charset=utf-8
+/assets/release-42/manifest.json
+  Cache-Control: public, max-age=60, must-revalidate
 
-# Binary frame images: Immutable 1-year cache
-/assets/*/*.webp
+/assets/release-42/desktop/*
   Cache-Control: public, max-age=31536000, immutable
-  Access-Control-Allow-Origin: *
 
-/assets/*/*.avif
+/assets/release-42/mobile/*
   Cache-Control: public, max-age=31536000, immutable
-  Access-Control-Allow-Origin: *
-
-# Binary pack chunks (if using chunked/range mode)
-/assets/*/*.bin
-  Cache-Control: public, max-age=31536000, immutable
-  Access-Control-Allow-Origin: *
 ```
 
-## Cloudflare Pages Platform Limits
-
-| Limit | Threshold | Recommended Workaround |
-| :--- | :--- | :--- |
-| Max files per deployment | 20,000 files | If sequence > 5,000 frames x variants, host frame assets in Cloudflare R2 bucket. |
-| Max individual file size | 25 MB | Never exceeded by individual frames (~20KB-80KB each). |
-| Custom headers file | `_headers` | Placed at root of publish directory. Maximum 100 rules. |
-
+Check the served responses. For dynamically generated Worker responses set headers in the response handler. Cross-origin assets need an appropriate access policy. For experimental range packs, verify a small range returns 206 with a matching Content-Range before switching traffic.

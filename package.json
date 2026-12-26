@@ -11,6 +11,7 @@
     "lint": "eslint packages tests",
     "test": "pnpm --filter @zoetropejs/manifest build && vitest run",
     "test:watch": "vitest",
+    "test:workflows": "pnpm demo:build && node scripts/test-workflow-browser.mjs",
     "test:skills": "vitest run tests/skills-validator.test.ts",
     "test:scaffold": "tsx scripts/test-scaffold.ts",
     "test:packages": "tsx scripts/test-packages-install.ts",

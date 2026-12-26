@@ -1,58 +1,25 @@
 ---
 name: zoetrope-new-project
-description: Scaffolding a clean, standalone Vite + ZoetropeJS client project. Use when starting a new video-driven web experience.
+description: Scaffold a standalone JavaScript and Vite page for a Zoetrope reveal in a new directory. Use only when a new app is requested.
 ---
 
-# New Project Scaffolding
+# Create an app
 
-Generate a clean, standalone client application wired to `@zoetropejs/core` with a sticky scroll canvas layout, Vite bundler, and placeholder manifest.
+For an existing application integrate in place instead. The [generator](scripts/create.mjs) writes a vanilla JS starter exclusively into a new directory. Use its actual installed path. It does not install packages or copy footage.
 
-## Scaffolding Command
-
-From the root of this repository:
-```bash
-# Default mode: uses portable vendor tarballs (works anywhere, outside repo)
-pnpm tsx scripts/new-project.ts <target-directory> [project-name]
-
-# Published mode: uses npm version ranges (unverified until published)
-pnpm tsx scripts/new-project.ts <target-directory> [project-name] --published
+```sh
+node .agents/skills/zoetrope-new-project/scripts/create.mjs my-reveal
+cd my-reveal
+npm install
 ```
 
-### Example
-```bash
-pnpm tsx scripts/new-project.ts ./apps/my-scroll-site "Luxury Watch Reveal"
+The template pins npm rc.1 and expects current Node 22.12+ or 26, FFmpeg and ffprobe. Adapt the dependency paths if using newer local tarballs. First run the compile skill's preflight if available. Use a short source the user selected and a dedicated output folder.
+
+```sh
+npx zoetropejs compile ../clip.mp4 --out public/assets/reveal --fps 24 --checksum
+npx zoetropejs validate public/assets/reveal/manifest.json --deep --json
+npm run build
+npm run dev
 ```
 
-## Generated Project Structure
-
-```text
-my-scroll-site/
-├── package.json          # Dependencies using portable file:./vendor/*.tgz or npm version
-├── pnpm-workspace.yaml   # Local workspace and esbuild approvals
-├── .npmrc                # Isolated lockfile configuration
-├── vite.config.ts        # Vite config with CORS dev headers
-├── index.html            # 300vh scroll container + 100vh sticky canvas viewport
-├── src/
-│   └── main.ts           # Initializes ZoetropeJS with ?manifest= support
-├── public/
-│   └── assets/demo/      # Minimal runnable demo manifest + placeholder frames
-└── README.md
-```
-
-## Running the New Project
-
-```bash
-cd apps/my-scroll-site
-pnpm install
-pnpm dev
-```
-
-Visit `http://localhost:5173` to test the scroll canvas.
-
-## Replacing the Demo with Your Video
-
-1. Transcode your video into the project assets folder:
-   ```bash
-   pnpm zoetropejs compile my-video.mp4 --out apps/my-scroll-site/public/assets/hero --fps 24
-   ```
-2. Update `src/main.ts` or pass `?manifest=/assets/hero/manifest.json` in the browser URL.
+Verify the printed URL over HTTP, forward and backward. Adapt the canvas label and add a real poster for the content. The starter excludes generated frames from Git, so production builds must generate or stage the assets separately. Serve the generated site without the compiler cache file.

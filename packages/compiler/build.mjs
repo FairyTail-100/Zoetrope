@@ -66,3 +66,8 @@ await bundle.write({
 });
 
 await bundle.close();
+
+// Ship the same workflow files that users can copy from the repository.
+const workflows = path.resolve('dist/workflows');
+fs.rmSync(workflows, { recursive: true, force: true });
+fs.cpSync(path.resolve('../../skills'), workflows, { recursive: true });

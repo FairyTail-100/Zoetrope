@@ -1,58 +1,25 @@
 ---
 name: zoetrope-compile-video
-description: Compiling source videos into frame sequences, variants, and manifests. Use when transcoding video files, configuring compilation flags, or estimating output size.
+description: Turn a short video into validated Zoetrope image sequences. Use for trimming, choosing variants, estimating disk space and compiling frame assets.
 ---
 
-# Video Compilation Pipeline
+# Compile and validate
 
-The ZoetropeJS Compiler converts video files into deterministic, responsive image sequences with a unified `manifest.json`.
+Work in the consuming app with FFmpeg, ffprobe and a local @zoetropejs/compiler. Inspect `npx zoetropejs --help` and `npx zoetropejs doctor`. Doctor checks the full development environment, including pnpm and optional encoders.
 
-## Quick Start Command
+Run the [preflight helper](scripts/preflight.mjs) with Node, using its actual installed path. Example for the default install location:
 
-From the repository root:
-```bash
-pnpm zoetropejs compile video.mp4 --out public/assets/hero --fps 24
+```sh
+node .agents/skills/zoetrope-compile-video/scripts/preflight.mjs clip.mp4 public/assets/reveal 24
 ```
 
-To compile a slice of a video:
-```bash
-pnpm zoetropejs compile raw.mp4 --out public/assets/hero --start 2.0 --end 10.0 --fps 24
+NO_GO means resolve the input or dependency error first. WARN_DISK means inspect capacity and trim or downscale. GO is a rough estimate for two encodings at 60 KiB per frame each. Allow extra temporary space. Never automatically bypass the compiler size guard.
+
+Use a dedicated generated folder. Compilation replaces matching variant directories. Pick dimensions matching the intended crop. The following example assumes a landscape 16:9 source.
+
+```sh
+npx zoetropejs compile clip.mp4 --out public/assets/reveal --fps 24 --variant desktop:1280:720:768 --variant mobile:640:360:0 --checksum
+npx zoetropejs validate public/assets/reveal/manifest.json --deep --json
 ```
 
-## Compilation Flags & Defaults
-
-- `--fps <n>`: Frame rate (default: video source FPS). Units: frames per second.
-- `--start <sec>` / `--end <sec>`: Temporal slicing offsets in decimal seconds.
-- `--formats <formats>`: Output image formats (default: `webp`). AVIF is opt-in (`--formats avif,webp`).
-- `--force`: Bypass `.build-cache.json` and force full frame re-extraction.
-- `--yes`: Auto-confirm the Disk Safety Guard if estimated output >500MB or disk space is tight.
-
-## Output Layout
-
-Compilation outputs an atomic layout:
-```text
-<output-dir>/
-├── manifest.json         # Master metadata, variant definitions, and frame indices
-├── .build-cache.json     # Content hash for cache-skipping on identical runs
-├── desktop/              # desktop variant frames (1920x1080)
-│   ├── frame_0001.webp
-│   └── ...
-└── mobile/               # mobile variant frames (640x360)
-    ├── frame_0001.webp
-    └── ...
-```
-
-## Disk Guard & Preflight Verification
-
-Before running large compiles, use the preflight script to estimate disk requirements:
-```bash
-pnpm tsx skills/zoetrope-compile-video/scripts/preflight.ts video.mp4 ./output
-```
-
-If the compilation exceeds 500MB or free disk space is less than 2x estimated size, the compiler requires `--yes` to proceed.
-
-## Detailed Reference
-
-For custom variant overrides and motion LUT extraction:
-👉 [references/cli-options.md](references/cli-options.md)
-
+Check exit status and `valid`. Use `--json` for compile and doctor only when the installed help advertises it. With published rc.1 use checksums and force intentional rebuilds after changes. Read each variant's stats and compare with the requested budget. Report frame count, variant sizes and the manifest URL. See [encoding options](references/cli-options.md).

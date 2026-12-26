@@ -1,95 +1,29 @@
 ---
 name: zoetrope-integrate
-description: Embedding the scroll player in web frameworks (Vanilla JS, React, Next.js SSR-safe, Astro). Use when wiring the engine to a canvas or component.
+description: Add a Zoetrope canvas to an existing JavaScript, React, Next.js or Astro application. Use for scroll binding, client lifecycle, manifest URLs and reduced motion.
 ---
 
-# Engine Framework Integration
+# Bind a section to a sequence
 
-Embed ZoetropeJS in any web runtime using its HTML5 canvas renderer.
+Use the app's package manager to install @zoetropejs/core. Validate the existing manifest on disk first. Check the public base path. A file inside public/assets/reveal usually resolves as /assets/reveal/manifest.json.
 
-## Package Installation
-
-In your consumer application, install `@zoetropejs/core`:
-```bash
-# Portable vendor tarballs from dist-release/:
-pnpm add file:./vendor/zoetropejs-core-<version>.tgz
-
-# Or after npm publishing (unverified until published):
-pnpm add @zoetropejs/core
+```html
+<section id="reveal" style="height:300vh">
+  <canvas aria-label="Product view" style="position:sticky;top:0;display:block;width:100%;height:100vh"></canvas>
+</section>
 ```
 
-## 1. Vanilla HTML / Canvas
-
-```typescript
+```js
 import { Zoetrope } from '@zoetropejs/core';
 
-const canvas = document.querySelector<HTMLCanvasElement>('#viewport')!;
-
-// Support ?manifest= query param override
-const urlParams = new URLSearchParams(window.location.search);
-const manifestUrl = urlParams.get('manifest') 
-  ? decodeURIComponent(urlParams.get('manifest')!) 
-  : '/assets/hero/manifest.json';
-
-const engine = new Zoetrope({
-  manifest: manifestUrl,
-  canvas,
-  renderer: { fit: 'cover' },
-  cache: {
-    maxMemoryBytes: 128 * 1024 * 1024
-  }
+const section = document.querySelector('#reveal');
+const player = new Zoetrope({
+  canvas: section.querySelector('canvas'),
+  manifest: '/assets/reveal/manifest.json',
+  playback: { triggerElement: section },
 });
-
-await engine.init();
-
-// Always destroy on teardown to release bitmaps and RAF handles
-window.addEventListener('beforeunload', () => {
-  engine.destroy();
-});
+player.on('error', console.error);
+await player.init();
 ```
 
-## 2. React Component (`@zoetropejs/react`)
-
-```tsx
-import React from 'react';
-import { NextZoetropePlayer } from '@zoetropejs/react';
-
-export function HeroScroll() {
-  return (
-    <div style={{ height: '300vh', position: 'relative' }}>
-      <div style={{ position: 'sticky', top: 0, width: '100vw', height: '100vh' }}>
-        <NextZoetropePlayer
-          options={{
-            manifest: '/assets/hero/manifest.json',
-            renderer: { fit: 'cover' }
-          }}
-          style={{ width: '100%', height: '100%' }}
-        />
-      </div>
-    </div>
-  );
-}
-```
-
-## 3. Next.js App Router (SSR-Safe)
-
-Always use `next/dynamic` with `{ ssr: false }` to avoid canvas hydration issues on the server:
-
-```tsx
-import dynamic from 'next/dynamic';
-
-const NextZoetropePlayer = dynamic(
-  () => import('@zoetropejs/react').then((mod) => mod.NextZoetropePlayer),
-  { ssr: false }
-);
-```
-
-## Canvas Requirements & Teardown
-
-- **CSS Styling**: Set explicit CSS width and height (`width: 100%; height: 100%; display: block;`). The engine automatically manages `canvas.width` and `canvas.height` accounting for `window.devicePixelRatio`.
-- **Teardown**: Always call `engine.destroy()` on component unmount to flush decoded bitmaps and remove scroll listeners.
-
-## Detailed Framework Reference
-
-For Astro and advanced lifecycle examples:
-👉 [references/framework-adapters.md](references/framework-adapters.md)
+Mount once after the DOM exists. Call `player.destroy()` at unmount. Use an explicit baseUrl when passing parsed JSON. Preserve a meaningful fallback if the first image fails. Check frame zero, forward and reverse scrolling, responsive variants and reduced motion. See [framework examples](references/framework-adapters.md).

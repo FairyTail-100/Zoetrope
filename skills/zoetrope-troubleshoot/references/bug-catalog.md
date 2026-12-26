@@ -1,16 +1,11 @@
-# ZoetropeJS Troubleshooting & Diagnostic Catalog
+# Diagnostic evidence
 
-Detailed incident catalog with file locations, root causes, and regression tests.
-
-| Symptom | Root Cause | File to Inspect | Guarding Test |
-| :--- | :--- | :--- | :--- |
-| **Compiler stalls at 0/0 (15%)** | Probe returned duration/fps but no frame count; stdin blocked or progress parser waiting for frame line | `packages/compiler/src/compiler.ts` | `tests/compiler-progress.test.ts` |
-| **BT.709 color shift (yellows/greens shift)** | Compiler forced `in_color_matrix=bt470bg` on BT.709 footage, applying BT.601 matrix | `packages/compiler/src/compiler.ts` | `tests/compiler-color.test.ts` |
-| **Request storm (thousands of 304s at idle)** | Decoded cache evicted frames, but no memory of blob remained, causing prefetch loop to refetch lookbehind continuously | `packages/cache/src/blob-cache.ts`<br>`packages/streaming/src/streamer.ts` | `tests/cache.test.ts`<br>`tests/streaming.test.ts` |
-| **1920x1080 screen selects MOBILE variant** | Validator checked `viewportWidth <= v.width`, picking 854x480 first before checking larger | `packages/manifest/src/validator.ts` | `tests/manifest.test.ts` |
-| **`?manifest=` param ignored in demo** | Client script hardcoded manifest path without checking `URLSearchParams` | `examples/basic-scroll/src/main.ts` | `tests/e2e/examples-and-lifecycle.spec.ts` |
-| **HUD shows high error rate from aborts** | Cancelled fetches during rapid scrub incremented telemetry error counter | `packages/streaming/src/streamer.ts` | `tests/streaming.test.ts` |
-| **Disk fills up during compilation** | High fps * multiple variants produced gigabytes unexpectedly without warning | `packages/compiler/src/cli.ts` | *(none)* |
-| **Spawn crash on Windows path with spaces** | Command string was split by shell or output pattern `%04d` corrupted | `packages/compiler/src/compiler.ts` | `tests/compiler-edge-cases.test.ts` |
-| **CORS / MIME type errors on Canvas** | Dev server or CDN serving WebP as text/html or missing `Access-Control-Allow-Origin` | `examples/basic-scroll/vite.config.ts` | `tests/e2e/examples-and-lifecycle.spec.ts` |
-
+| Symptom | Inspect | Next step |
+| --- | --- | --- |
+| Blank initial frame | Actual response bytes, MIME, canvas bounds, error event | Use a URL manifest, await init and supply an independent poster |
+| Wrong device size | Viewport width and variant minWidth/maxWidth | Compare eligible breakpoints on a fresh load before checking resize hysteresis |
+| Unchanging frame | Scroll range, motion preference, manual driver | In manual mode call player.seek(progress, true) after initialization |
+| Stale assets | Manifest, hashed URLs and response cache headers | Validate a new versioned directory before switching the page |
+| High request count | Duplicates by URL, canceled requests and cache residency | Compare idle and moving intervals. Change one setting at a time |
+| Color mismatch | Input color metadata and a known reference patch | Compare decoded pixels in the same browser and inspect encoder settings |
+| Asset errors only in production | Redirects, CORS and HTML fallback | Verify the actual asset origin and allow only intended origins |

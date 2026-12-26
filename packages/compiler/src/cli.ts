@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import * as path from 'node:path';
 import * as fs from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { compile, VariantDefinition } from './compiler.js';
 import { probeMedia } from './probe.js';
 import { validateManifestFile, ValidationResult } from './validator.js';
@@ -16,6 +16,8 @@ USAGE:
   zoetropejs validate <manifest-path> [--deep] [--json]
   zoetropejs doctor [--json]
   zoetropejs agent [install]
+  zoetropejs agent list
+  zoetropejs agent install --all | <skill-name> [...]
   zoetropejs init <input-video> [--out <dir>]
 
 COMMANDS:
@@ -163,7 +165,17 @@ export function parseCliArgs(args: string[]): ParsedCliArgs {
   };
 }
 
-function agentCommand(args: string[]): void {
+async function agentCommand(args: string[]): Promise<void> {
+  if (args[0] === 'list' || (args[0] === 'install' && args.length > 1)) {
+    const dir = path.dirname(fileURLToPath(import.meta.url));
+    const base = path.basename(dir) === 'src' ? '../../../skills' : 'workflows';
+    const installer = pathToFileURL(path.resolve(dir, base, 'install.mjs'));
+    const { main } = await import(/* @vite-ignore */ installer.href);
+    if (args[0] === 'list') return main(['--list']);
+    const names = args.slice(1);
+    if (names.includes('--list')) throw Error('Use zoetropejs agent list');
+    return main(['.agents/skills', ...(names.length === 1 && names[0] === '--all' ? [] : names)]);
+  }
   const source = fileURLToPath(new URL('../skills/zoetrope/SKILL.md', import.meta.url));
   const skill = fs.readFileSync(source, 'utf8');
   if (!args.length) {
