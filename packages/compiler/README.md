@@ -1,6 +1,6 @@
 # @zoetropejs/compiler
 
-Asset compiler, manifest validator, and `zoetrope` CLI for converting video files into multi-resolution WebP/AVIF/JPEG frame sequences.
+Asset compiler, manifest validator, and `zoetropejs` CLI for converting video files into multi-resolution WebP/AVIF/JPEG frame sequences.
 
 ## Installation
 

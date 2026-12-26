@@ -71,7 +71,7 @@ describe('Zoetrope Core Integration', () => {
     expect(engine.getCache()).toBeDefined();
 
     // Test seek
-    engine.seek(0.5, true);
+    engine.seek(0.5);
     expect(engine.getSmoother().getValue()).toBe(0.5);
 
     // P3.5: Verify engine.stats() returns structured telemetry summary
@@ -80,6 +80,13 @@ describe('Zoetrope Core Integration', () => {
     expect(typeof stats.hitRatePct).toBe('number');
     expect(typeof stats.availabilityLatencyMs.p95).toBe('number');
     expect(typeof stats.displayedFrameError.mean).toBe('number');
+
+    vi.spyOn(engine.getCache(), 'get').mockReturnValue({} as ImageBitmap);
+    vi.spyOn(engine.getRenderer(), 'render').mockImplementation(() => undefined);
+    // Repeated draws must not grow percentile histories without limit.
+    const internals = engine as unknown as { displayedErrorsHistory: number[] };
+    for (let i = 0; i < 600; i++) engine.seek(0.5);
+    expect(internals.displayedErrorsHistory.length).toBe(512);
 
     // Destroy cleanly
     engine.destroy();

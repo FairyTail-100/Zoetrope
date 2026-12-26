@@ -197,7 +197,13 @@ export async function compile(options: CompileOptions): Promise<AnimationManifes
   const probeInfo = await probeMedia(inputResolved);
 
   // 2. Cache verification
+  const manifestId = options.id ?? path.basename(inputResolved, path.extname(inputResolved));
+  const lutFile = options.motionLut && !['auto', 'linear'].includes(options.motionLut)
+    ? fs.readFileSync(options.motionLut, 'utf8') : undefined;
   const buildHash = computeBuildHash(inputResolved, {
+    id: manifestId,
+    formats: options.formats,
+    lutFile,
     variants: options.variants,
     format: options.format,
     quality: options.quality,
@@ -330,7 +336,7 @@ export async function compile(options: CompileOptions): Promise<AnimationManifes
         );
       }
     }
-    const manifestId = options.id ?? path.basename(inputResolved, path.extname(inputResolved));
+
 
     // Compute frame estimates from probe and range options
     const startSec = parseTimeSeconds(options.start) ?? 0;
@@ -404,7 +410,6 @@ export async function compile(options: CompileOptions): Promise<AnimationManifes
         args.push('-f', 'image2', outPattern);
       }
 
-      console.log('SPAWNING FFMPEG ARGS:', JSON.stringify(args));
       const proc = spawn(binary, args, { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true });
       activeProcesses.add(proc);
 
@@ -547,7 +552,6 @@ export async function compile(options: CompileOptions): Promise<AnimationManifes
           const outPattern = path.join(tmpDir, v.id, `frame_%04d.${ext}`);
           args.push('-f', 'image2', outPattern);
 
-          console.log('SPAWNING FFMPEG ARGS:', JSON.stringify(args));
           const proc = spawn(binary, args, { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true });
           activeProcesses.add(proc);
 
@@ -899,8 +903,8 @@ export async function compile(options: CompileOptions): Promise<AnimationManifes
       });
     } else if (options.motionLut === 'linear') {
       motionLut = [0, 1];
-    } else if (options.motionLut && fs.existsSync(options.motionLut)) {
-      motionLut = JSON.parse(fs.readFileSync(options.motionLut, 'utf8'));
+    } else if (lutFile !== undefined) {
+      motionLut = JSON.parse(lutFile);
     } else {
       motionLut = [0, 1]; // standard linear identity
     }

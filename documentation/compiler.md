@@ -1,29 +1,18 @@
 # ZoetropeJS Asset Compiler & Validator (`@zoetropejs/compiler`)
-## Production-Grade Video Extraction, Format Encoding, and Manifest Compiler
 
----
+## 1. Overview
 
-## 1. Overview & Architecture
+Compile a short clip into responsive frame sets, then validate the files on disk before deploying. Use individual WebP frames first. AVIF conversion uses Sharp. If you need multiple encodings, use individual packing and inspect each format's size in the manifest.
 
-`@zoetropejs/compiler` provides an industrial-grade asset compilation pipeline that converts arbitrary input videos into high-performance, deterministic scroll-driven sequence packages. It features:
+## 2. CLI reference
 
-- **Single-Pass Multi-Variant Extraction:** Emits desktop, mobile, and tablet resolution variants simultaneously via FFmpeg `-filter_complex` split graphs, decoding video frames exactly once.
-- **Multi-Format Support:** First-class compilation to WebP (default), AVIF (via Sharp), and JPEG.
-- **Color Space & Aspect Ratio Preservation:** Preserves BT.709 color matrices and accurate chroma interpolation (`accurate_rnd+full_chroma_int`), supporting both `cover` (fill + crop) and `contain` (letterbox padding) aspect ratios.
-- **Resumable Content-Addressed Caching:** Hashes source media content and compilation options to make re-runs instantaneous (<1s no-op).
-- **Atomic Writes & Safe Interrupts:** Writes into isolated temporary workspaces (`.tmp-<uuid>`) and atomically commits to the output directory only upon full verification. Cleanly cleans up child processes and temp files on `AbortSignal` or `SIGINT`.
-- **Deep Offline Validator:** Includes `zoetropejs ` with fast schema checks and deep binary image header validation.
-- **Heuristic Motion-LUT Normalization:** Automatically analyzes frame-to-frame luminance differences to stretch scroll distance during rapid motion and compress static segments.
+In this repository use `pnpm zoetrope`. In a project with the compiler installed use `npx zoetropejs`. The init command generates an HTML entry for a bundler and requires the core package at runtime.
 
----
-
-## 2. CLI Reference (`zoetrope`)
-
-The CLI is available directly as `zoetrope` (or `pnpm zoetropejs`). Requires **Node >= 20** and **FFmpeg >= 6.0** (with `scale=in_color_matrix=bt601` support; verified by `zoetropejs `).
-
-```bash
-zoetropejs  <input-video> --out <output-dir> [options]
-zoetropejs  <manifest-path> [--deep] [--json]
+```sh
+npx zoetropejs doctor
+npx zoetropejs compile clip.mp4 --out public/assets/clip --fps 24 --checksum
+npx zoetropejs validate public/assets/clip/manifest.json --deep --json
+npx zoetropejs init clip.mp4 --out demo
 ```
 
 ### 2.1 `compile` Command Options
@@ -35,6 +24,7 @@ zoetropejs  <manifest-path> [--deep] [--json]
 | `--id` | `string` | Basename of input | Unique animation sequence ID in manifest. |
 | `--variant` | `string` | *(see below)* | Variant definition formatted as `id:width:height:minWidth`. Can be specified multiple times. |
 | `--format` | `string` | `webp` | Target image format: `webp`, `avif`, or `jpeg`. |
+| `--formats` | `string` | Single format | Comma-separated list such as `avif,webp`. |
 | `--quality` | `number` | Format default | Compression quality: 80 for WebP, 65 for AVIF, 85 for JPEG. |
 | `--fps` | `number` | Input video FPS | Target frame rate. Variable frame rate (VFR) inputs are normalized to CFR. |
 | `--step` | `number` | `1` | Frame decimation step (e.g. 2 for half-rate). |
@@ -151,17 +141,8 @@ On a sequence containing 1 second of static freeze frame followed by 1 second of
 
 ---
 
-## 6. Build Caching & Atomic Commits
+## 6. Build cache and deployment
 
-### Resumable Caching
-1. The compiler computes a SHA-256 build hash over:
-   - Input file identity: size, mtime, and sample byte hashes of the first and last 1 MB.
-   - Compilation options: variants, formats, qualities, fps, step, fit, checksums, and anchors.
-   - Compiler version (`1.0.0`).
-2. When the build matches `.build-cache.json` and all output files exist, compilation returns the manifest in **<50ms**.
-3. Use `--force` to bypass cache.
+The key covers the full source file, effective sequence ID, output settings, custom curve contents and cache schema version. A matching record still requires a valid manifest and the referenced assets. With checksums enabled this includes additional disk reads. Use `--force` after changing your encoder installation.
 
-### Atomic Commits
-- All frame extraction, chunking, and manifest generation occur in an isolated directory: `<outputDir>/.tmp-<uuid>`.
-- Only when all frames are verified and the manifest passes validation are files atomically moved into `<outputDir>`.
-- On SIGINT, SIGTERM, or `AbortSignal`, the temporary directory is deleted immediately, guaranteeing zero corrupted half-written files.
+Extraction uses a temporary workspace. The final move replaces entries individually, so an interruption can leave a mixed output directory. Keep unrelated files out of the destination. For live sites, validate a fresh versioned directory before switching traffic. Exclude `.build-cache.json` from deployment.

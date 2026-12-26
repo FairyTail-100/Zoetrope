@@ -25,6 +25,9 @@
     "bench": "tsx benchmarks/run-benchmarks.ts",
     "bench:check": "tsx benchmarks/check-regression.ts",
     "zoetrope": "tsx packages/compiler/src/cli.ts",
+    "demo": "tsx scripts/demo.ts",
+    "demo:build": "tsx scripts/demo.ts --build",
+    "bench:loading": "tsx scripts/demo.ts --compare",
     "demo:video": "tsx scripts/demo-video.ts",
     "skills:install": "tsx scripts/install-skills.ts"
   },

@@ -32,7 +32,7 @@ async function main() {
   // Read manifest parameter from query string (e.g. ?manifest=%2Fassets%2Fcustom%2Fmanifest.json)
   const urlParams = new URLSearchParams(window.location.search);
   const rawManifest = urlParams.get('manifest');
-  const manifestUrl = rawManifest ? decodeURIComponent(rawManifest) : '/assets/showcase/manifest.json';
+  const manifestUrl = rawManifest || '/assets/showcase/manifest.json';
 
   const elManifest = document.querySelector<HTMLElement>('#hud-manifest');
   if (elManifest) {

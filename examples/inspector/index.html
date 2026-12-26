@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZoetropeJS · Frame inspector</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; height: 400vh; color: #edece4; background: #141615; font: 16px system-ui }
+  main { position: sticky; top: 0; height: 100dvh; display: grid; place-content: center; padding: 16px }
+  article { width: min(92vw, 108vh, 860px) }
+  header, footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap }
+  h1 { font-size: clamp(22px, 4vw, 38px); letter-spacing: -.055em; margin: 0 }
+  a, output { color: #c0f98b }
+  a { padding: 8px 0; text-underline-offset: 4px }
+  canvas { display:block; width:100%; aspect-ratio:16/9; background:#202320; margin: 18px 0 8px }
+  input { width: 100%; margin: 0 0 12px; accent-color: #c0f98b; height: 32px }
+  output { font: 14px monospace }
+  p { color: #bbbfb8; margin: 6px 0 }
+  @media (prefers-reduced-motion: reduce) { body { height: auto } input { display:none } }
+</style>
+<main>
+  <article>
+    <header><h1>ZoetropeJS</h1><a href="https://github.com/FairyTail-100/Zoetrope">Source on GitHub ↗</a></header>
+    <canvas aria-label="Scrubbable sequence from the ZoetropeJS recording" width="384" height="216"></canvas>
+    <input aria-label="Frame" type="range" min="0" value="0" disabled>
+    <footer><output>Loading frames…</output><p>Scroll, drag or use the arrow keys on the slider.</p></footer>
+    <p role="alert"></p>
+  </article>
+</main>
+<script type="module">
+  import { Zoetrope } from './engine.js';
+
+  const canvas = document.querySelector('canvas');
+  const slider = document.querySelector('input');
+  const label = document.querySelector('output');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const report = error => { document.querySelector('[role=alert]').textContent = error.message };
+  const player = new Zoetrope({
+    canvas, manifest: './clip/manifest.json',
+    playback: { smoothing: { enabled: false } },
+    streaming: { lookahead: 12, lookbehind: 4 },
+    renderer: { maxDpr: 1 }
+  });
+  player.on('error', report);
+  player.on('frame', ({ frameId, telemetry }) => {
+    if (telemetry.missedFrame || canvas.dataset.frame === String(frameId)) return;
+    canvas.dataset.frame = String(frameId);
+    slider.max = String(telemetry.totalFrames - 1);
+    slider.value = String(frameId);
+    label.textContent = 'FRAME ' + (frameId + 1) + ' / ' + telemetry.totalFrames;
+    slider.disabled = reduced;
+  });
+  slider.oninput = () => scrollTo(0, slider.valueAsNumber / Number(slider.max) *
+    (document.documentElement.scrollHeight - innerHeight));
+  if (reduced) document.querySelector('footer p').textContent = 'Reduced motion · still frame';
+  await player.init().catch(report);
+</script>
+</html>

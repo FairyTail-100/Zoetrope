@@ -12,7 +12,7 @@ Embed ZoetropeJS in any web runtime using its HTML5 canvas renderer.
 In your consumer application, install `@zoetropejs/core`:
 ```bash
 # Portable vendor tarballs from dist-release/:
-pnpm add file:./vendor/zoetrope-core-<version>.tgz
+pnpm add file:./vendor/zoetropejs-core-<version>.tgz
 
 # Or after npm publishing (unverified until published):
 pnpm add @zoetropejs/core
@@ -21,7 +21,7 @@ pnpm add @zoetropejs/core
 ## 1. Vanilla HTML / Canvas
 
 ```typescript
-import { ZoetropeJS } from '@zoetropejs/core';
+import { Zoetrope } from '@zoetropejs/core';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#viewport')!;
 

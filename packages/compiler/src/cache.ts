@@ -2,17 +2,14 @@ import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { AnimationManifest } from '@zoetropejs/manifest';
+import { validateManifestFileSync } from './validator.js';
 
-export const COMPILER_VERSION = '1.0.0';
+export const COMPILER_VERSION = '2'; // Build cache schema, independent of npm version
 
 export interface BuildCacheRecord {
   compilerVersion: string;
   buildHash: string;
-  inputPath: string;
-  inputSize: number;
-  inputMtimeMs: number;
   createdAt: string;
-  optionsSummary: string;
 }
 
 /**
@@ -66,16 +63,9 @@ export function checkBuildCache(
     }
 
     const manifest: AnimationManifest = JSON.parse(fs.readFileSync(manifestFile, 'utf8'));
-    // Verify that variant directories exist
-    for (const v of manifest.variants) {
-      if (v.packing === 'individual' && v.frameTemplate) {
-        const cleanTemplate = v.frameTemplate.split('?')[0];
-        const sampleFrame = path.join(outputDir, cleanTemplate.replace(/%0?(\d+)d/, '0001'));
-        if (!fs.existsSync(sampleFrame)) return null;
-      }
-    }
-
-    return manifest;
+    if (manifest.metadata.contentHash !== buildHash) return null;
+    // A partial upload or interrupted local cleanup must never count as a hit.
+    return validateManifestFileSync(manifestFile).valid ? manifest : null;
   } catch {
     return null;
   }
@@ -86,21 +76,15 @@ export function checkBuildCache(
  */
 export function saveBuildCache(
   outputDir: string,
-  inputPath: string,
+  _inputPath: string,
   buildHash: string,
-  options: unknown
+  _options: unknown
 ): void {
   const cacheFile = path.join(outputDir, '.build-cache.json');
-  const stat = fs.statSync(inputPath);
-
   const record: BuildCacheRecord = {
     compilerVersion: COMPILER_VERSION,
     buildHash,
-    inputPath: path.resolve(inputPath),
-    inputSize: stat.size,
-    inputMtimeMs: stat.mtimeMs,
     createdAt: new Date().toISOString(),
-    optionsSummary: JSON.stringify(options),
   };
 
   fs.writeFileSync(cacheFile, JSON.stringify(record, null, 2), 'utf8');

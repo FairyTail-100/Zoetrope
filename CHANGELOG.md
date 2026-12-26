@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+- Added a frame inspector and a reproducible comparison with eager image loading.
+- Fixed validation of versioned frame paths, alternate formats and incomplete cached output.
+- Included sequence ID, format list and custom curve contents in the build key. A missing custom curve now fails the build. New cache records omit local paths and serialized options.
+- Corrected CLI help, missing input handling for init, example imports and player initialization.
+- Manual seek now updates progress by default. Timing and frame error summaries use the most recent 512 samples per series.
+
 ## [0.1.0-rc.1] - 2026-11-18
 
 ### Changed

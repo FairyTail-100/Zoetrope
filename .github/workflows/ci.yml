@@ -94,6 +94,9 @@ jobs:
       - name: Build and pack packages
         run: pnpm build && pnpm pack:all
 
+      - name: Verify frame inspector and compare image loading
+        run: pnpm bench:loading
+
       - name: Run scaffold verification
         run: pnpm test:scaffold
 
