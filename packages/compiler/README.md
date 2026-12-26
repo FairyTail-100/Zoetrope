@@ -9,6 +9,10 @@ npm i @zoetropejs/compiler@next
 npx @zoetropejs/compiler doctor
 ```
 
+## Coding agents
+
+Run `npx zoetropejs agent` to inspect the bundled instructions. Run `npx zoetropejs agent install` from the app root to add a project skill without overwriting custom instructions. The CLI supports `--json` on doctor, compile and validate. These commands require the updated compiler build. See the [consumer guide](https://github.com/FairyTail-100/Zoetrope/blob/main/documentation/agents.md).
+
 ## Programmatic Usage
 
 ```typescript

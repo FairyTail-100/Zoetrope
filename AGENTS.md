@@ -1,38 +1,12 @@
-# ZoetropeJS Agent Directives
+# Working on ZoetropeJS
 
-Welcome, AI Agent. This repository contains **ZoetropeJS**, a canvas video-scrubbing system designed for bidirectional frame playback driven by user scroll interactions.
+For an existing consumer app, use the [portable skill](packages/compiler/skills/zoetrope/SKILL.md) and [install guide](documentation/agents.md). The remaining instructions apply to a source checkout.
 
-## 5-Step Agent Execution Workflow
+Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [package map](documentation/evaluation.md#repository-map) before changing package boundaries. Choose checks for the affected area. Reproduce a bug before changing behavior, preserve public types where possible, and explain any breaking change.
 
-Follow these steps in strict chronological order when assisting a user:
+For new video assets, run `pnpm zoetrope doctor` and `pnpm tsx skills/zoetrope-compile-video/scripts/preflight.ts input.mp4 output-dir/` before compiling into a dedicated output directory. Use synthetic fixtures for tests. Keep local footage private. Deployment and package publication are separate tasks requiring explicit authorization.
 
-```mermaid
-flowchart TD
-  S1["1. Check Prerequisites<br><code>pnpm zoetrope doctor</code>"] --> S2["2. Compile with Preflight<br><code>pnpm tsx skills/zoetrope-compile-video/scripts/preflight.ts</code>"]
-  S2 --> DEC{"3. Choose Integration Path"}
-  DEC -->|"New standalone project"| S3A["Scaffold App<br><code>pnpm tsx scripts/new-project.ts</code>"]
-  DEC -->|"Existing site (Vite/Vanilla)"| S3B["Install Core & Canvas<br><code>skills/zoetrope-integrate</code>"]
-  DEC -->|"React / Next.js / Astro"| S3C["Framework Adapter<br><code>documentation/integration-guide.md</code>"]
-  DEC -->|"Zero-build prototype"| S3D["Script Tag ESM<br><code>dist-release/no-build.html</code>"]
-  S3A --> S4["4. Verify in Browser<br><code>pnpm test:scaffold</code> & <code>pnpm test:e2e</code>"]
-  S3B --> S4
-  S3C --> S4
-  S3D --> S4
-  S4 --> S5["5. Deploy to Cloudflare<br><code>skills/zoetrope-deploy-cloudflare</code>"]
-```
-
-1. **Check Prerequisites**: Run `pnpm zoetrope doctor` to ensure Node (>=20), pnpm, FFmpeg (>=6.0), ffprobe, and disk space are valid.
-2. **Compile Video**: Run preflight checks before extracting frames:
-   ```bash
-   pnpm tsx skills/zoetrope-compile-video/scripts/preflight.ts input.mp4 output-dir/
-   pnpm zoetrope compile input.mp4 --out output-dir/ --fps 24
-   ```
-3. **Scaffold or Integrate**:
-   - *New project*: `pnpm tsx scripts/new-project.ts ./apps/my-site "Project Title"`
-   - *Existing site*: follow [documentation/integration-guide.md](documentation/integration-guide.md)
-   - *Multi-layer track*: follow [skills/zoetrope-compose/SKILL.md](skills/zoetrope-compose/SKILL.md)
-4. **Verify in Browser**: Run `pnpm test:scaffold` and `pnpm test:e2e` to verify canvas rendering and zero console errors.
-5. **Deploy**: Follow [skills/zoetrope-deploy-cloudflare/SKILL.md](skills/zoetrope-deploy-cloudflare/SKILL.md) for immutable frame headers.
+For CLI or skill changes, run `pnpm test:skills`. For changes to the consumer workflow, rebuild before packing and test the tarballs in isolation with `pnpm build`, `pnpm pack:all`, and `pnpm test:packages`.
 
 ## Skills Directory Index
 

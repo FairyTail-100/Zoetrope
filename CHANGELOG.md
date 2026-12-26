@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+- Added a portable project skill, explicit agent installation, JSON diagnostics and compile results, and consumer tests against installed tarballs.
+
 - Added a frame inspector and a reproducible comparison with eager image loading.
 - Fixed validation of versioned frame paths, alternate formats and incomplete cached output.
 - Included sequence ID, format list and custom curve contents in the build key. A missing custom curve now fails the build. New cache records omit local paths and serialized options.
