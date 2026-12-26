@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 import * as path from 'node:path';
 import * as fs from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
