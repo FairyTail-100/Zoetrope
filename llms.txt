@@ -1,21 +1,27 @@
 # ZoetropeJS
 
-> Scroll-scrubbed video that doesn't stutter.
+> Compile short videos into responsive image sequences for scroll-controlled canvas playback.
 
-ZoetropeJS pre-compiles `.mp4`/`.mov` clips with FFmpeg into multi-resolution WebP (or AVIF/JPEG) frame sequences and a `manifest.json`, then streams, caches (`DirectionalLRUCache` + `BlobCache`), decodes (`ImageBitmap`), and renders frames onto an HTML5 `<canvas>` driven by scroll progress (`ZoetropeJS`, `ZoetropeComposition`).
+ZoetropeJS pre-compiles `.mp4`/`.mov` clips with FFmpeg into multi-resolution WebP (or AVIF/JPEG) frame sequences and a `manifest.json`, then streams, caches (`DirectionalLRUCache` + `BlobCache`), decodes (`ImageBitmap`), and renders frames onto an HTML5 `<canvas>` driven by scroll progress (`Zoetrope`, `ZoetropeComposition`).
+
+## Consuming apps
+
+- [Project skill](packages/compiler/skills/zoetrope/SKILL.md) works outside the monorepo.
+- [CLI instructions](documentation/agents.md) cover package installation, JSON results and differences from npm rc.1.
+- [Evaluation](documentation/evaluation.md) covers measured loading, test scope and remaining risks.
 
 ## Documentation
 
 - [README](README.md): Overview, quick start, integration paths, and feature status.
 - [Integration Guide](documentation/integration-guide.md): Vanilla JS, React, Next.js, reduced-motion, and lifecycle teardown.
-- [Compiler Reference](documentation/compiler.md): `zoetrope` CLI flags and Node API (`compile`, `validateManifestFile`).
+- [Compiler Reference](documentation/compiler.md): `zoetropejs` CLI flags and Node API (`compile`, `validateManifestFile`).
 - [Deployment Guide](documentation/deployment.md): Cache-Control and CORS headers for Netlify, Vercel, and Cloudflare.
 - [Feature Status Matrix](documentation/feature-status.md): Verified vs. experimental vs. unverified capabilities.
 - [Asset Format (CEPK)](documentation/asset-format.md): Experimental CEPK v1 binary container specification.
 - [Workspace Guide](documentation/workspace.md): Monorepo layout, `.artifacts/`, and clean commands.
 - [Manifest JSON Schema](schema/v1.json): Draft 2020-12 schema for `manifest.json`.
 
-## Agent Skills
+## Development checkout skills
 
 - [zoetrope-engine](skills/zoetrope-engine/SKILL.md): Architecture overview and skill router.
 - [zoetrope-compile-video](skills/zoetrope-compile-video/SKILL.md): Transcoding videos into frame sequences, variants, and manifests.

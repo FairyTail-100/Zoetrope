@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Questions and design proposals
+    url: https://github.com/FairyTail-100/Zoetrope/discussions
+    about: Ask for help or discuss an idea before a large change.
+  - name: Private vulnerability report
+    url: https://github.com/FairyTail-100/Zoetrope/security/advisories/new
+    about: Report a suspected security issue privately.

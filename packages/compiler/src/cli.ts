@@ -14,16 +14,19 @@ ZoetropeJS — Asset Compiler & Validator
 USAGE:
   zoetropejs compile <input-video> --out <output-dir> [options]
   zoetropejs validate <manifest-path> [--deep] [--json]
-  zoetropejs doctor
+  zoetropejs doctor [--json]
+  zoetropejs agent [install]
   zoetropejs init <input-video> [--out <dir>]
 
 COMMANDS:
+  agent [install]         Print the bundled skill or install it under .agents/skills/zoetrope
   init <input>            Compiles a clip and writes an HTML entry for a bundler such as Vite
   compile <input>         Extracts and packages video into Zoetrope scroll variants
   validate <manifest>     Validates manifest schema, file continuity, byte sizes, and checksums
   doctor                  Checks system requirements (Node, pnpm, FFmpeg, disk space)
 
 COMPILE OPTIONS:
+  --json                  Print one machine-readable result instead of progress
   --out <dir>             Output directory for manifest and frames (required)
   --id <string>           Unique animation sequence ID (default: input basename)
   --variant <spec>        Define variant as "id:width:height:minWidth" (can specify multiple)
@@ -160,6 +163,34 @@ export function parseCliArgs(args: string[]): ParsedCliArgs {
   };
 }
 
+function agentCommand(args: string[]): void {
+  const source = fileURLToPath(new URL('../skills/zoetrope/SKILL.md', import.meta.url));
+  const skill = fs.readFileSync(source, 'utf8');
+  if (!args.length) {
+    process.stdout.write(skill);
+    return;
+  }
+  if (args.length !== 1 || args[0] !== 'install') throw new Error('Usage: zoetropejs agent [install]');
+  let dir = process.cwd();
+  for (const name of ['.agents', 'skills', 'zoetrope']) {
+    dir = path.join(dir, name);
+    const stat = fs.lstatSync(dir, { throwIfNoEntry: false });
+    if (!stat) fs.mkdirSync(dir);
+    else if (!stat.isDirectory()) throw new Error('Expected a local directory at ' + dir);
+  }
+  const target = path.join(dir, 'SKILL.md');
+  const existing = fs.lstatSync(target, { throwIfNoEntry: false });
+  if (existing) {
+    if (!existing.isFile() || fs.readFileSync(target, 'utf8') !== skill) {
+      throw new Error('Keeping existing skill at ' + target + '. Compare it with zoetropejs agent.');
+    }
+    console.log('Already installed at ' + target);
+    return;
+  }
+  fs.writeFileSync(target, skill, { flag: 'wx' });
+  console.log('Installed ' + target);
+}
+
 async function run(): Promise<void> {
   const args = process.argv.slice(2);
 
@@ -168,13 +199,17 @@ async function run(): Promise<void> {
     process.exit(0);
   }
 
+  if (args[0] === 'agent') return agentCommand(args.slice(1));
+  const json = args.includes('--json');
   const parsed = parseCliArgs(args);
   const command = parsed.command;
 
   if (command === 'doctor') {
     const summary = runDoctor();
-    printDoctorTable(summary);
-    process.exit(summary.allOk ? 0 : 1);
+    if (json) console.log(JSON.stringify(summary));
+    else printDoctorTable(summary);
+    process.exitCode = summary.allOk ? 0 : 1;
+    return;
   }
 
   if (command === 'init') {
@@ -250,8 +285,11 @@ async function run(): Promise<void> {
   if (command === 'validate') {
     const manifestPath = args[1];
     if (!manifestPath || manifestPath.startsWith('--')) {
-      console.error('Error: Missing required <manifest-path> for validate command.');
-      process.exit(1);
+      const message = 'Missing required <manifest-path> for validate command.';
+      if (json) console.log(JSON.stringify({ valid: false, errors: [{ code: 'INVALID_ARGUMENTS', message }] }));
+      else console.error(message);
+      process.exitCode = 1;
+      return;
     }
 
     const deep = args.includes('--deep');
@@ -286,7 +324,8 @@ async function run(): Promise<void> {
       console.log('======================================================\n');
     }
 
-    process.exit(result.valid ? 0 : 1);
+    process.exitCode = result.valid ? 0 : 1;
+    return;
   }
 
   const {
@@ -313,17 +352,25 @@ async function run(): Promise<void> {
     autoYes,
   } = parsed;
 
-  if (!inputPath || !outDir) {
+  function failure(code: string, message: string): void {
+    if (json) console.log(JSON.stringify({ ok: false, code, message }));
+    else console.error(message);
+    process.exitCode = 1;
+  }
+  if (command !== 'compile') return failure('UNKNOWN_COMMAND', 'Expected compile, validate, doctor, agent or init.');
+  if (!inputPath || inputPath.startsWith('-') || !outDir || outDir.startsWith('--')) {
+    if (json) return failure('INVALID_ARGUMENTS', 'Both input and --out are required.');
     console.error('Error: Both <input> and --out <dir> are required.');
     printHelp();
     process.exit(1);
   }
 
-  console.log(`\n🎬 ZoetropeJS Compiler`);
-  console.log(`Input:   ${inputPath}`);
-  console.log(`Output:  ${outDir}`);
-  console.log(`Packing: ${packing}`);
-  console.log(`Format:  ${format}`);
+  const log = (...values: string[]) => { if (!json) console.log(...values); };
+  log(`\n🎬 ZoetropeJS Compiler`);
+  log(`Input:   ${inputPath}`);
+  log(`Output:  ${outDir}`);
+  log(`Packing: ${packing}`);
+  log(`Format:  ${format}`);
 
   const defaultDesktopW = desktopWidth ?? 1920;
   const defaultDesktopH = Math.round((defaultDesktopW * 9) / 16);
@@ -355,7 +402,7 @@ async function run(): Promise<void> {
       totalEstBytes += bytesPerFrame * estFrames;
     }
 
-    console.log(`Estimated output: ~${(totalEstBytes / (1024 * 1024)).toFixed(1)} MB (${estFrames} frames x ${activeVariants.length} variants)`);
+    log(`Estimated output: ~${(totalEstBytes / (1024 * 1024)).toFixed(1)} MB (${estFrames} frames x ${activeVariants.length} variants)`);
 
     let freeBytes = Infinity;
     try {
@@ -368,6 +415,7 @@ async function run(): Promise<void> {
     const isDiskTight = freeBytes < 2 * totalEstBytes;
 
     if ((isExceeding500MB || isDiskTight) && !autoYes) {
+      if (json) return failure('OUTPUT_GUARD', 'Estimated output exceeds 500 MiB or available space is below twice the estimate. Review before using --yes.');
       console.warn(`\n⚠️  DISK GUARD: Estimated compilation size is ${(totalEstBytes / (1024 * 1024)).toFixed(1)} MB.`);
       if (isExceeding500MB) {
         console.warn(`   - Warning: Estimated output exceeds 500MB safety limit.`);
@@ -402,16 +450,25 @@ async function run(): Promise<void> {
       force,
       onProgress: (p) => {
         const percentStr = `[${p.percent}%]`.padEnd(7);
-        console.log(`  ▶ ${percentStr} ${p.message || p.stage}`);
+        log(`  ▶ ${percentStr} ${p.message || p.stage}`);
       },
     });
 
+    if (json) {
+      console.log(JSON.stringify({
+        ok: true,
+        manifestPath: path.join(outDir, 'manifest.json'),
+        id: manifest.id,
+        metadata: manifest.metadata,
+        variants: manifest.variants.map(({ id, width, height, stats }) => ({ id, width, height, stats })),
+      }));
+      return;
+    }
     console.log(`\n✅ Compilation successful! Manifest written to: ${path.join(outDir, 'manifest.json')}`);
     console.log(`Variants: ${manifest.variants.map((v) => `${v.id} (${v.width}x${v.height})`).join(', ')}`);
     console.log(`Total Frames: ${manifest.metadata.totalFrames} (${manifest.metadata.fps} FPS, ${manifest.metadata.duration}s)\n`);
   } catch (err: any) {
-    console.error(`\n❌ Compilation Error: ${err.message}\n`);
-    process.exit(1);
+    failure('COMPILE_FAILED', err.message);
   }
 }
 
@@ -420,6 +477,7 @@ const isDirectCli = Boolean(
   (path.resolve(process.argv[1]) === fileURLToPath(import.meta.url) ||
     process.argv[1].endsWith('cli.ts') ||
     process.argv[1].endsWith('cli.js') ||
+    path.basename(process.argv[1]) === 'zoetropejs' ||
     process.argv[1].endsWith('zoetrope'))
 );
 

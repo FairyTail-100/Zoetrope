@@ -52,6 +52,7 @@
   ],
   "files": [
     "dist",
+    "skills/zoetrope/SKILL.md",
     "README.md",
     "LICENSE"
   ],

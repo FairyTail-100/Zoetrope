@@ -8,6 +8,10 @@ Turn a short video into a scroll-controlled canvas. Compile responsive image seq
 
 *Chromium recording on one machine. The demo below recompiles this recording, so it includes the recorded motion.*
 
+**Working with a coding agent?** [Install the project skill](documentation/agents.md) or [read its instructions](packages/compiler/skills/zoetrope/SKILL.md). The checkout includes JSON diagnostics, compilation and validation. The published rc.1 supports JSON validation only.
+
+**Want to contribute?** Pick a [good first issue](https://github.com/FairyTail-100/Zoetrope/labels/good%20first%20issue), [propose an idea](https://github.com/FairyTail-100/Zoetrope/discussions) or [send a pull request](CONTRIBUTING.md).
+
 ## Try it with the included clip
 
 Use Node 22.12+ or 26, pnpm 12.16.1, FFmpeg and ffprobe on your PATH. The demo needs a WebP encoder. Run these from a terminal.

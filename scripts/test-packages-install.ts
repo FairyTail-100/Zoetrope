@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import assert from 'node:assert/strict';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -174,8 +175,34 @@ export function check(canvas: HTMLCanvasElement) {
     );
     runCmd(`pnpm add "${compilerTarball}" --ignore-workspace`, compilerDir);
     runCmd('npx zoetropejs --help', compilerDir);
-    const docRes = runCmd('npx zoetropejs doctor', compilerDir, true);
-    console.log(`[test:packages] (b) zoetropejs  exited with code ${docRes.status}`);
+    const run = (args: string, allowFail = false) => runCmd('npx zoetropejs ' + args, compilerDir, allowFail);
+    const skillPath = path.join(compilerDir, '.agents/skills/zoetrope/SKILL.md');
+    const bundled = run('agent').stdout;
+    assert.match(bundled, /name: zoetrope/);
+    assert(!fs.existsSync(skillPath));
+    run('agent install');
+    run('agent install');
+    assert.equal(fs.readFileSync(skillPath, 'utf8'), bundled);
+    fs.writeFileSync(skillPath, 'user edits');
+    assert.notEqual(run('agent install', true).status, 0);
+    assert.equal(fs.readFileSync(skillPath, 'utf8'), 'user edits');
+    const doctor = run('doctor --json', true);
+    assert.equal(JSON.parse(doctor.stdout).allOk, doctor.status === 0);
+    for (const operation of ['compile', 'validate']) {
+      const invalid = run(operation + ' --json', true);
+      assert.notEqual(invalid.status, 0);
+      assert.match(invalid.stdout, /INVALID_ARGUMENTS/);
+      JSON.parse(invalid.stdout);
+    }
+    const missing = run('compile missing.mp4 --out clip --json', true);
+    assert.notEqual(missing.status, 0);
+    assert.equal(JSON.parse(missing.stdout).code, 'COMPILE_FAILED');
+    runCmd('ffmpeg -loglevel error -f lavfi -i testsrc=duration=1:size=160x90:rate=4 -pix_fmt yuv420p test.mp4', compilerDir);
+    const build = JSON.parse(run('compile test.mp4 --variant small:160:90:0 --out clip --fps 4 --checksum --json').stdout);
+    assert.equal(build.ok, true);
+    assert.equal(build.metadata.totalFrames, 4);
+    assert.equal(build.manifestPath, path.join('clip', 'manifest.json'));
+    assert.equal(JSON.parse(run('validate clip/manifest.json --deep --json').stdout).valid, true);
     console.log('[test:packages] (b) @zoetropejs/compiler standalone CLI PASSED');
   } finally {
     fs.rmSync(compilerDir, { recursive: true, force: true });
