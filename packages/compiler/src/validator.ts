@@ -54,6 +54,13 @@ export async function validateManifestFile(
   manifestPath: string,
   options?: ValidateOptions
 ): Promise<ValidationResult> {
+  return validateManifestFileSync(manifestPath, options);
+}
+
+export function validateManifestFileSync(
+  manifestPath: string,
+  options?: ValidateOptions
+): ValidationResult {
   const resolvedManifestPath = path.resolve(manifestPath);
   const baseDir = path.dirname(resolvedManifestPath);
 
@@ -124,7 +131,14 @@ export async function validateManifestFile(
 
   const checkedVariants = manifest.variants.length;
 
-  for (const variant of manifest.variants) {
+  // Compiler output repeats the primary format in sources. Check each encoding once.
+  const encodings = manifest.variants.flatMap(v => [
+    v,
+    ...(v.sources ?? []).filter(s => s.format !== v.format).map(s => ({
+      ...v, ...s, frames: s.frames, anchors: undefined,
+    })),
+  ]);
+  for (const variant of encodings) {
     const expectedWidth = variant.width;
     const expectedHeight = variant.height;
 
@@ -160,7 +174,7 @@ export async function validateManifestFile(
             continue;
           }
 
-          const fullPath = path.join(baseDir, frame.src);
+          const fullPath = path.join(baseDir, frame.src.split(/[?#]/, 1)[0]);
           if (!fs.existsSync(fullPath)) {
             errors.push({
               code: 'FILE_NOT_FOUND',
@@ -236,7 +250,7 @@ export async function validateManifestFile(
         for (let i = startIndex; i < startIndex + total; i++) {
           checkedFrames++;
           const relPath = variant.frameTemplate.replace('%04d', String(i).padStart(4, '0'));
-          const fullPath = path.join(baseDir, relPath);
+          const fullPath = path.join(baseDir, relPath.split(/[?#]/, 1)[0]);
 
           if (!fs.existsSync(fullPath)) {
             errors.push({
@@ -278,7 +292,7 @@ export async function validateManifestFile(
     } else if (variant.packing === 'chunked') {
       if (variant.chunks) {
         for (const chunk of variant.chunks) {
-          const chunkPath = path.join(baseDir, chunk.src);
+          const chunkPath = path.join(baseDir, chunk.src.split(/[?#]/, 1)[0]);
           if (!fs.existsSync(chunkPath)) {
             errors.push({
               code: 'FILE_NOT_FOUND',
@@ -338,7 +352,7 @@ export async function validateManifestFile(
     } else if (variant.packing === 'range') {
       const packUrl = variant.singlePackUrl || (variant.frames && variant.frames[0]?.src);
       if (packUrl) {
-        const packPath = path.join(baseDir, packUrl);
+        const packPath = path.join(baseDir, packUrl.split(/[?#]/, 1)[0]);
         if (!fs.existsSync(packPath)) {
           errors.push({
             code: 'FILE_NOT_FOUND',
@@ -354,7 +368,7 @@ export async function validateManifestFile(
     // Check anchors if present
     if (variant.anchors?.frames) {
       for (const anchor of variant.anchors.frames) {
-        const anchorPath = path.join(baseDir, anchor.src);
+        const anchorPath = path.join(baseDir, anchor.src.split(/[?#]/, 1)[0]);
         if (!fs.existsSync(anchorPath)) {
           errors.push({
             code: 'FILE_NOT_FOUND',

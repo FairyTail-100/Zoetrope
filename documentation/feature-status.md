@@ -1,17 +1,12 @@
 # ZoetropeJS Feature Status Matrix
 
-This matrix provides the authoritative status of all features and subsystems. A feature is marked **`Verified`** only when automated real-browser or headless integration tests guard it.
-
-- **`Verified`**: Verified in real browser Playwright automation (zero errors, non-blank canvas, real scroll events, and state assertion).
-- **`Experimental`**: Implemented behind explicit opt-in flags; documented with known constraints.
-- **`Unverified`**: Verified under Chromium mobile device emulation (Pixel 7), but unverified on physical bare-metal iOS Safari hardware.
-- **`Unverified`**: Functional in local tests but unverified on target platform or legacy browsers.
+See the [evaluation](evaluation.md) for current limitations and measurements. Browser testing covers Chromium, including emulation. Experimental features require project-specific testing. A passing example does not establish performance on physical devices.
 
 ---
 
 ## Packaging & CDN Delivery Recommendation
 
-- **Individual WebP (`packing: 'individual'`)**: **`Verified` (Production Default)**. This is the **strongly recommended path** for Cloudflare Pages/Workers, Vercel, Netlify, and S3/CloudFront. Combined with long immutable cache headers (`Cache-Control: public, max-age=31536000, immutable`) and content-hashed version tags (`?v=<buildhash>`), it achieves optimal CDN edge caching with zero binary unpack overhead.
+- **Individual WebP (`packing: 'individual'`)**: **`Verified` (Production Default)**. This is the **strongly recommended path** for Cloudflare Pages/Workers, Vercel, Netlify, and S3/CloudFront. Combined with long immutable cache headers (`Cache-Control: public, max-age=31536000, immutable`) and content-hashed version tags (`?v=<buildhash>`), individual frames can be cached independently when the CDN includes query parameters in its cache key.
 - **CEPK / Range Packing (`packing: 'chunked'` / `'range'`)**: **`Experimental`**. Binary packet format and HTTP/2 byte-range streaming. Useful in request-capped architectures, but requires strict HTTP Range header support and bypasses standard single-image edge caching.
 
 ---

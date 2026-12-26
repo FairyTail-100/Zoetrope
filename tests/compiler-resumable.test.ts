@@ -3,6 +3,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { compile } from '../packages/compiler/src/compiler.js';
+import { validateManifestFile } from '../packages/compiler/src/validator.js';
 import { computeBuildHash } from '../packages/compiler/src/cache.js';
 import { runFFmpeg } from '../packages/compiler/src/ffmpeg.js';
 
@@ -89,6 +90,36 @@ describe('Phase 2 (F6): Atomic & Cache-Skipping Builds, Determinism, Process Cle
     expect(manifest.metadata.totalFrames).toBeGreaterThan(0);
     expect(elapsedMs).toBeLessThan(1000);
     expect(hitMessage).toContain('cache hit');
+  });
+
+  it('validates versioned URLs and repairs missing frames in either format', async () => {
+    const outputDir = path.join(testDir, 'repair');
+    const opts = { input: clipPath, outputDir, id: 'first',
+      variants: [{ id: 'small', width: 320, height: 240, minWidth: 0 }] };
+    const file = path.join(outputDir, 'manifest.json');
+    await compile(opts);
+    expect((await validateManifestFile(file, { deep: true })).errors).toEqual([]);
+    expect((await compile({ ...opts, id: 'second' })).id).toBe('second');
+    const multi = { ...opts, id: 'second', formats: ['webp', 'jpeg'] as Array<'webp' | 'jpeg'> };
+    expect((await compile(multi)).variants[0].sources).toHaveLength(2);
+    for (const ext of ['webp', 'jpg']) {
+      const frame = path.join(outputDir, 'small', 'frame_0003.' + ext);
+      fs.unlinkSync(frame);
+      expect((await validateManifestFile(file)).valid).toBe(false);
+      await compile(multi);
+      expect(fs.existsSync(frame)).toBe(true);
+    }
+    expect(fs.readFileSync(path.join(outputDir, '.build-cache.json'), 'utf8')).not.toContain('inputPath');
+  }, 20000);
+
+  it('invalidates cache when a custom curve changes in place', async () => {
+    const motionLut = path.join(testDir, 'curve.json');
+    const opts = { input: clipPath, outputDir: path.join(testDir, 'curve'), motionLut,
+      variants: [{ id: 'small', width: 320, height: 240, minWidth: 0 }] };
+    fs.writeFileSync(motionLut, '[0,1]');
+    await compile(opts);
+    fs.writeFileSync(motionLut, '[0,0.2,1]');
+    expect((await compile(opts)).motion?.lut).toEqual([0, 0.2, 1]);
   });
 
   it('3. full-file SHA-256 cache key: changing 1 byte mid-file in a >2.5MB file invalidates the cache', () => {
@@ -187,6 +218,12 @@ describe('Phase 2 (F6): Atomic & Cache-Skipping Builds, Determinism, Process Cle
         proc.stderr.on('data', (d) => (stderr += d.toString()));
         proc.on('close', (code) => resolve({ code, stdout, stderr }));
       });
+
+    const help = await runCli(['--help']);
+    expect(help.stdout).toContain('zoetropejs compile <input-video>');
+    expect(help.stdout).toContain('zoetropejs validate <manifest-path>');
+    const missingInit = await runCli(['init', path.join(testDir, 'missing.mp4'), '--out', cliOutDir]);
+    expect(missingInit.code).not.toBe(0);
 
     // (a) Success -> exit code 0
     const resSuccess = await runCli([

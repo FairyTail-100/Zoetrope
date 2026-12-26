@@ -1,6 +1,6 @@
 # @zoetropejs/core
 
-Runtime engine for ZoetropeJS: bidirectional scroll-driven HTML5 Canvas video playback (`ZoetropeJS`) and multi-layer timeline/mask composition (`ZoetropeComposition`).
+Runtime engine for ZoetropeJS: bidirectional scroll-driven HTML5 Canvas video playback (`Zoetrope`) and multi-layer timeline/mask composition (`ZoetropeComposition`).
 
 ## Installation
 
@@ -11,7 +11,7 @@ npm i @zoetropejs/core@next
 ## Minimal Usage
 
 ```typescript
-import { ZoetropeJS } from '@zoetropejs/core';
+import { Zoetrope } from '@zoetropejs/core';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#zoetrope-canvas')!;
 const engine = new Zoetrope({

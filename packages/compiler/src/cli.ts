@@ -12,11 +12,13 @@ function printHelp(): void {
 ZoetropeJS — Asset Compiler & Validator
 
 USAGE:
-  zoetropejs  <input-video> --out <output-dir> [options]
-  zoetropejs  <manifest-path> [--deep] [--json]
-  zoetropejs 
+  zoetropejs compile <input-video> --out <output-dir> [options]
+  zoetropejs validate <manifest-path> [--deep] [--json]
+  zoetropejs doctor
+  zoetropejs init <input-video> [--out <dir>]
 
 COMMANDS:
+  init <input>            Compiles a clip and writes an HTML entry for a bundler such as Vite
   compile <input>         Extracts and packages video into Zoetrope scroll variants
   validate <manifest>     Validates manifest schema, file continuity, byte sizes, and checksums
   doctor                  Checks system requirements (Node, pnpm, FFmpeg, disk space)
@@ -28,7 +30,7 @@ COMPILE OPTIONS:
                           Default: desktop:1920:1080:768 and mobile:640:360:0
   --format <fmt>          Image format: webp | avif | jpeg (default: webp)
   --formats <list>        Comma-separated format list (e.g. avif,webp)
-  --quality <0-100>       Compression quality (default: 80 for webp, CRF 32 for avif, 85 for jpeg; higher is better for webp/jpeg, lower is better for avif CRF)
+  --quality <0-100>       Compression quality (default: 80 for webp, 65 for avif, 85 for jpeg)
   --desktop-width <n>     Desktop variant target width in pixels (default: 1920)
   --mobile-width <n>      Mobile variant target width in pixels (default: 640)
   --fps <n>               Target frame rate (default: video source fps)
@@ -48,9 +50,9 @@ VALIDATE OPTIONS:
   --json                  Output validation results as structured JSON
 
 EXAMPLES:
-  zoetropejs  clip.mp4 --out ./public/assets/clip --fps 30 --checksum
-  zoetropejs  clip.mp4 --out ./dist --variant desktop:1920:1080:768 --variant mobile:640:360:0 --anchors 10
-  zoetropejs  ./public/assets/clip/manifest.json --deep
+  zoetropejs compile clip.mp4 --out ./public/assets/clip --fps 30 --checksum
+  zoetropejs compile clip.mp4 --out ./dist --variant desktop:1920:1080:768 --variant mobile:640:360:0 --anchors 10
+  zoetropejs validate ./public/assets/clip/manifest.json --deep
 `);
 }
 
@@ -181,29 +183,26 @@ async function run(): Promise<void> {
     const outDir = (outIdx !== -1 && outIdx + 1 < args.length ? args[outIdx + 1] : undefined) ?? './dist-zoetrope';
 
     console.log(`\n🚀 Initializing Zoetrope sequence...`);
-    if (inputPath && fs.existsSync(inputPath)) {
-      console.log(`📹 Compiling video footage: ${inputPath}`);
-      console.log(`   - Desktop: 1920x1080 (minWidth 768)`);
-      console.log(`   - Mobile:  640x360 (minWidth 0)`);
-      console.log(`   - Format:  WebP (Q=80, anchors step=10)`);
-
-      await compile({
-        input: inputPath,
-        outputDir: outDir,
-        format: 'webp',
-        quality: 80,
-        anchors: 10,
-        variants: [
-          { id: 'desktop', width: 1920, height: 1080, minWidth: 768 },
-          { id: 'mobile', width: 640, height: 360, minWidth: 0 },
-        ],
-        checksum: true,
-      });
+    if (!inputPath || inputPath.startsWith('-') || !fs.existsSync(inputPath)) {
+      throw new Error('init requires an existing video file. Use zoetropejs init <input-video> --out <dir>');
     }
+    console.log(`📹 Compiling video footage: ${inputPath}`);
+    console.log(`   - Desktop: 1920x1080 (minWidth 768)`);
+    console.log(`   - Mobile:  640x360 (minWidth 0)`);
+    console.log(`   - Format:  WebP (Q=80, anchors step=10)`);
 
-    if (!fs.existsSync(outDir)) {
-      fs.mkdirSync(outDir, { recursive: true });
-    }
+    await compile({
+      input: inputPath,
+      outputDir: outDir,
+      format: 'webp',
+      quality: 80,
+      anchors: 10,
+      variants: [
+        { id: 'desktop', width: 1920, height: 1080, minWidth: 768 },
+        { id: 'mobile', width: 640, height: 360, minWidth: 0 },
+      ],
+      checksum: true,
+    });
 
     const snippet = `<!DOCTYPE html>
 <html lang="en">
@@ -244,7 +243,7 @@ async function run(): Promise<void> {
     console.log(`\n✨ Zoetrope project initialized successfully!`);
     console.log(`📁 Assets & manifest: ${outDir}/manifest.json`);
     console.log(`📄 Embed snippet:     ${snippetPath}`);
-    console.log(`\nTo run: drop the 5-line script into your page or open ${snippetPath} in a local server.\n`);
+    console.log(`\nInstall @zoetropejs/core and serve ${snippetPath} with Vite. A plain HTTP server cannot resolve the package import.\n`);
     process.exit(0);
   }
 

@@ -31,6 +31,12 @@ import {
   StreamError,
 } from './types.js';
 
+// Keep percentile work and memory bounded even on long-lived pages.
+function recordSample(history: number[], value: number): void {
+  if (history.length >= 512) history.shift();
+  history.push(value);
+}
+
 function calcPercentile(arr: number[], p: number): number {
   if (arr.length === 0) return 0;
   const sorted = [...arr].sort((a, b) => a - b);
@@ -133,7 +139,7 @@ export class Zoetrope {
       const manifestUrl = this.options.manifest;
       this.baseUrl =
         this.options.baseUrl ??
-        manifestUrl.substring(0, manifestUrl.lastIndexOf('/') + 1);
+        manifestUrl.split(/[?#]/, 1)[0].replace(/[^/]*$/, '');
 
       let res: Response;
       try {
@@ -341,7 +347,7 @@ export class Zoetrope {
             const decodeOpts = this.getDecodeRequestOptions();
             const bmp = await this.decoder.decode(buffer, mimeType, decodeOpts);
             this.lastDecodeTimeMs = performance.now() - tDec0;
-            this.decodeTimesHistory.push(this.lastDecodeTimeMs);
+            recordSample(this.decodeTimesHistory, this.lastDecodeTimeMs);
             resolve(bmp);
           } catch (err) {
             reject(err);
@@ -435,7 +441,8 @@ export class Zoetrope {
 
   public seek(progress: number, immediate = false): void {
     this.targetProgress = Math.max(0, Math.min(1, progress));
-    if (immediate) {
+    // Manual playback has no animation loop to advance the smoother.
+    if (immediate || this.playbackMode === 'manual') {
       this.smoother.reset(this.targetProgress);
       this.smoothedProgress = this.targetProgress;
     }
@@ -512,10 +519,10 @@ export class Zoetrope {
       this.lastMissedFrame = false;
       this.lastUsedAnchorFallback = false;
       this.lastDisplayedFrameError = 0;
-      this.displayedErrorsHistory.push(0);
+      recordSample(this.displayedErrorsHistory, 0);
       this.lastRenderedSource = 'full';
       this.renderer.render(cached, frameId);
-      this.renderTimesHistory.push(this.renderer.getMetrics().drawTimeMs);
+      recordSample(this.renderTimesHistory, this.renderer.getMetrics().drawTimeMs);
       this.cache.setActiveDisplayedFrameId(frameId);
       this.emitTelemetry(frameId, frameId);
       return;
@@ -533,12 +540,12 @@ export class Zoetrope {
     const displayedId = fallback ? fallback.id : frameId;
     this.lastUsedAnchorFallback = Boolean(fallback?.isAnchor);
     this.lastDisplayedFrameError = Math.abs(displayedId - frameId);
-    this.displayedErrorsHistory.push(this.lastDisplayedFrameError);
+    recordSample(this.displayedErrorsHistory, this.lastDisplayedFrameError);
 
     if (fallback) {
       this.lastRenderedSource = fallback.isAnchor ? 'anchor' : 'full';
       this.renderer.render(fallback.data, fallback.id);
-      this.renderTimesHistory.push(this.renderer.getMetrics().drawTimeMs);
+      recordSample(this.renderTimesHistory, this.renderer.getMetrics().drawTimeMs);
       if (!fallback.isAnchor) {
         this.cache.setActiveDisplayedFrameId(fallback.id);
       }
@@ -550,7 +557,7 @@ export class Zoetrope {
       const tFetch0 = performance.now();
       const buffer = await this.streamer.fetchFrame(frameId);
       this.lastFetchTimeMs = performance.now() - tFetch0;
-      this.fetchTimesHistory.push(this.lastFetchTimeMs);
+      recordSample(this.fetchTimesHistory, this.lastFetchTimeMs);
 
       const variantFormat = Array.isArray(this.currentVariant.format)
         ? this.currentVariant.format[0]
@@ -561,7 +568,7 @@ export class Zoetrope {
       if (this.frameRequestTimestamps.has(frameId)) {
         const reqTime = this.frameRequestTimestamps.get(frameId)!;
         const availLatency = performance.now() - reqTime;
-        this.frameAvailabilityLatencies.push(availLatency);
+        recordSample(this.frameAvailabilityLatencies, availLatency);
         this.frameRequestTimestamps.delete(frameId);
         this.evaluateAdaptiveResolution(false);
       }
@@ -591,7 +598,7 @@ export class Zoetrope {
         this.lastDisplayedFrameError = 0;
         this.lastRenderedSource = 'full';
         this.renderer.render(decoded, frameId);
-        this.renderTimesHistory.push(this.renderer.getMetrics().drawTimeMs);
+        recordSample(this.renderTimesHistory, this.renderer.getMetrics().drawTimeMs);
         this.cache.setActiveDisplayedFrameId(frameId);
         this.emitTelemetry(frameId, frameId);
       }
@@ -986,7 +993,7 @@ export class Zoetrope {
   }
 
   public getAvailabilityLatencies(): number[] {
-    return this.frameAvailabilityLatencies;
+    return this.frameAvailabilityLatencies.slice();
   }
 
   public on<K extends keyof EngineEventMap>(event: K, listener: EngineEventMap[K]): void {
