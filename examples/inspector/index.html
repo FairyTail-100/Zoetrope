@@ -48,6 +48,7 @@
     slider.max = String(telemetry.totalFrames - 1);
     slider.value = String(frameId);
     label.textContent = 'FRAME ' + (frameId + 1) + ' / ' + telemetry.totalFrames;
+    slider.setAttribute('aria-valuetext', 'Frame ' + (frameId + 1) + ' of ' + telemetry.totalFrames);
     slider.disabled = reduced;
   });
   slider.oninput = () => scrollTo(0, slider.valueAsNumber / Number(slider.max) *

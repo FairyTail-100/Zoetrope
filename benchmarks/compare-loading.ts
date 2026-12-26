@@ -39,6 +39,10 @@ export async function compareLoading(url: string, count: number) {
           await page.evaluate(p => scrollTo(0, p * (document.documentElement.scrollHeight - innerHeight)), progress);
           await page.locator('canvas[data-frame="' + Math.round(progress * (count - 1)) + '"]').waitFor({ timeout: 5000 });
         }
+        if (!eager && (index === 0 || sweep)) {
+          const shown = index === 0 ? 1 : count;
+          assert.equal(await page.locator('input[type=range]').getAttribute('aria-valuetext'), `Frame ${shown} of ${count}`);
+        }
         await page.waitForLoadState('networkidle');
         const metrics = await page.evaluate(() => {
           const frames = (performance.getEntriesByType('resource') as PerformanceResourceTiming[])
