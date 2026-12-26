@@ -177,6 +177,13 @@ export function check(canvas: HTMLCanvasElement) {
     runCmd('npx zoetropejs --help', compilerDir);
     const run = (args: string, allowFail = false) => runCmd('npx zoetropejs ' + args, compilerDir, allowFail);
     const skillPath = path.join(compilerDir, '.agents/skills/zoetrope/SKILL.md');
+    const workflows = run('agent list').stdout.trim().split(/\s+/);
+    assert.equal(workflows.length, 8);
+    run('agent install zoetrope-compile-video');
+    const skillRoot = path.dirname(path.dirname(skillPath));
+    assert(!fs.existsSync(path.join(skillRoot, 'zoetrope-compose')));
+    run('agent install --all');
+    for (const name of workflows) assert(fs.existsSync(path.join(skillRoot, name, 'SKILL.md')));
     const bundled = run('agent').stdout;
     assert.match(bundled, /name: zoetrope/);
     assert(!fs.existsSync(skillPath));
@@ -198,6 +205,8 @@ export function check(canvas: HTMLCanvasElement) {
     assert.notEqual(missing.status, 0);
     assert.equal(JSON.parse(missing.stdout).code, 'COMPILE_FAILED');
     runCmd('ffmpeg -loglevel error -f lavfi -i testsrc=duration=1:size=160x90:rate=4 -pix_fmt yuv420p test.mp4', compilerDir);
+    const probe = runCmd('node .agents/skills/zoetrope-compile-video/scripts/preflight.mjs test.mp4 clip 4', compilerDir);
+    assert.equal(JSON.parse(probe.stdout).totalFrames, 4);
     const build = JSON.parse(run('compile test.mp4 --variant small:160:90:0 --out clip --fps 4 --checksum --json').stdout);
     assert.equal(build.ok, true);
     assert.equal(build.metadata.totalFrames, 4);

@@ -1,10 +1,10 @@
 # ZoetropeJS Compiler CLI Options Reference
 
-The compiler binary is available via `pnpm zoetropejs` or `node packages/compiler/dist/cli.js`.
+Use `npx zoetropejs` in a consuming app with the compiler installed, or `pnpm zoetrope` in the source checkout.
 
 Usage:
 ```bash
-pnpm zoetropejs compile <input-video> --out <output-dir> [options]
+npx zoetropejs compile <input-video> --out <output-dir> [options]
 ```
 
 | Option | Type / Default | Description |
@@ -22,8 +22,6 @@ pnpm zoetropejs compile <input-video> --out <output-dir> [options]
 | `--force` | Boolean | Bypass cache and force re-compilation of existing frames. |
 | `--yes` | Boolean | Bypass disk safety guard prompt when output exceeds 500MB. |
 
-## Default Variants
-When `--variant` is omitted, two responsive variants are generated:
-- `desktop`: 1920x1080 (`minWidth: 768`, downscaled if source is smaller/adjusted via `--desktop-width`)
-- `mobile`: 640x360 (`minWidth: 0`, adjusted via `--mobile-width`)
+## Default variants
 
+Landscape defaults are 1920 × 1080 and 640 × 360. Portrait defaults are source-dependent. Pass explicit variants to control cropping or avoid upscaling.

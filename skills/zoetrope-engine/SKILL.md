@@ -1,49 +1,24 @@
 ---
 name: zoetrope-engine
-description: Root router and architectural index for ZoetropeJS. Use when starting work on the engine, navigating monorepo packages, or checking feature status.
+description: Plan a Zoetrope scroll reveal from raw footage or an existing manifest and select the appropriate workflow. Use for multi-stage requests or choosing between images and native video.
 ---
 
-# ZoetropeJS Router & Workflow
+# Choose a delivery method
 
-ZoetropeJS delivers bidirectional scroll-driven video playback on HTML5 Canvas using pre-decoded image sequences, directional LRU memory caching, and motion smoothing.
+Start from the intended interaction. Prefer native video for long playback or sound. For a few stills an image array may suffice. Choose Zoetrope for short reversible sequences with frame-specific interactions.
 
-## Standard 5-Step Execution Workflow
+Determine the page, public asset base, source aspect ratio, target viewport sizes and acceptable download size. Inspect installed package versions. The runtime is @zoetropejs/core and the build tool is @zoetropejs/compiler. Use local binaries from the app. No Zoetrope source checkout is required.
 
-1. **Check Prerequisites**: Run `pnpm zoetropejs doctor` (verifies Node >=20, pnpm, FFmpeg >=6.0, ffprobe, disk space).
-2. **Compile Clip**: Run preflight estimation before compilation:
-   ```bash
-   pnpm tsx skills/zoetrope-compile-video/scripts/preflight.ts clip.mp4 public/assets/hero
-   pnpm zoetropejs compile clip.mp4 --out public/assets/hero --fps 24
-   ```
-3. **Choose Integration**:
-   - *New Site*: `pnpm tsx scripts/new-project.ts ./apps/my-app "Hero App"`
-   - *Existing Site*: See `documentation/integration-guide.md`
-   - *Multi-Layer Sequence*: See `skills/zoetrope-compose/SKILL.md`
-   - *No-Build Script Tag*: See `dist-release/no-build.html`
-4. **Verify Playback**: Run `pnpm test:scaffold` and `pnpm test:e2e`.
-5. **Deploy**: Follow `skills/zoetrope-deploy-cloudflare/SKILL.md` for CDN caching.
+Use only the relevant installed workflows. If a named skill is unavailable, follow the action in its row directly.
 
-## Package Architecture Map
+| Situation | Workflow | Done when |
+| --- | --- | --- |
+| Empty app | zoetrope-new-project | A dedicated directory contains a JS entry, a sticky canvas and a build script |
+| Source clip | zoetrope-compile-video | FFmpeg creates responsive files and deep validation succeeds |
+| Existing manifest | zoetrope-integrate | A mounted canvas initializes from the served URL and tears down cleanly |
+| Multiple sequences | zoetrope-compose | Each layer has a range and the composition receives progress |
+| Acceptance check | zoetrope-verify | The drawn canvas agrees with the expected frames in both directions |
+| Failed check | zoetrope-troubleshoot | A minimal reproduction passes after a focused change |
+| Requested Cloudflare deployment | zoetrope-deploy-cloudflare | The deployed manifest and its images return the intended bytes and cache headers |
 
-| Package | Purpose | Real Export / Entrypoint |
-| :--- | :--- | :--- |
-| `packages/core` | Main orchestrator & composition | `ZoetropeJS`, `ZoetropeComposition` (multi-layer tracks, iris masks, cues) |
-| `packages/renderer` | Canvas rendering | `CanvasRenderer` (DPR, cover/contain/fill) |
-| `packages/cache` | 2-Tier memory caching | `DirectionalLRUCache`, `BlobCache`, budget detection |
-| `packages/motion` | Scroll driving & physics | `ScrollDriver`, `ExponentialSmoother`, velocity tracking |
-| `packages/streaming`| Range fetching & network | `ChunkStreamer`, `PriorityQueue`, residency check |
-| `packages/decoder` | In-worker & DOM decoding | `NativeBitmapDecoder`, `WorkerPoolDecoder` |
-| `packages/manifest` | Manifest types & validation| `validateManifest`, `selectVariant` |
-| `packages/compiler` | Asset pipeline & CLI | `compile()`, `probeMedia()`, CLI `zoetrope` |
-| `packages/react` | React component wrapper | `NextZoetropePlayer`, `useZoetrope` |
-
-## Sub-Skill Dispatch Router
-
-For detailed instructions, dispatch to the corresponding skill:
-- **Transcoding videos**: 👉 `skills/zoetrope-compile-video/SKILL.md`
-- **Framework wiring**: 👉 `skills/zoetrope-integrate/SKILL.md`
-- **Multi-layer tracks & cues**: 👉 `skills/zoetrope-compose/SKILL.md`
-- **Cloudflare edge deployment**: 👉 `skills/zoetrope-deploy-cloudflare/SKILL.md`
-- **Troubleshooting & diagnostics**: 👉 `skills/zoetrope-troubleshoot/SKILL.md`
-- **Scaffolding new project**: 👉 `skills/zoetrope-new-project/SKILL.md`
-- **Full skills index**: 👉 `skills/INDEX.md`
+Report the chosen approach, asset paths, measured bytes, and unverified behavior. Never infer deployment permission from a build request.

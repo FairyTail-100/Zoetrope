@@ -2,7 +2,27 @@
 
 The consumer workflow uses the same compiler as the command line. It does not require a separate service, API token or editor extension.
 
-## Install
+## Install the repository workflows
+
+Choose from [eight independent workflow folders](../skills/INDEX.md). The source installer works with Node alone. Run in the app root with the repository alongside the app.
+
+```sh
+node ../Zoetrope/skills/install.mjs .agents/skills
+```
+
+With a compiler built from this checkout, the equivalent commands are `npx zoetropejs agent list` and `npx zoetropejs agent install --all`. To install one workflow run `npx zoetropejs agent install zoetrope-verify`. Bare `agent install` retains the earlier single overview skill for compatibility. Choose one entry path to avoid redundant instructions.
+
+### Verify actual playback
+
+Install @playwright/test in the app and run `npx playwright install chromium`. With the JavaScript starter running, adjust the URL to the printed port.
+
+```sh
+node .agents/skills/zoetrope-verify/scripts/verify.mjs http://127.0.0.1:5173 /assets/reveal/manifest.json "#reveal canvas" "#reveal" cover
+```
+
+The checker compares sampled RGB values with independently drawn reference images, including reverse scrolling and the reduced-motion poster. It supports linear, single-encoding template sequences. [Read the limits](../skills/zoetrope-verify/SKILL.md) before interpreting a failure.
+
+## Install the runtime and compiler
 
 The published 0.1.0-rc.1 packages support compilation and JSON validation. The bundled skill, JSON doctor and JSON compile commands require a build from this repository until the next npm release.
 
@@ -48,4 +68,4 @@ Asset stats describe the primary encoding per variant. They exclude other format
 
 ## Working on Zoetrope itself
 
-[AGENTS.md](../AGENTS.md) and the [seven repository skills](../skills/INDEX.md) are for the development checkout. Some scripts import workspace sources. The portable skill ships independently for consumer projects.
+[AGENTS.md](../AGENTS.md) covers repository maintenance. Run `pnpm test:workflows` after building to generate a starter, exercise Chromium and reject a frozen canvas.

@@ -1,85 +1,50 @@
 ---
 name: zoetrope-compose
-description: Multi-track layering, iris masks, scroll windows, and DOM cue orchestration. Use when composing multiple video tracks or syncing canvas masks with scroll progress.
+description: Layer Zoetrope sequences, masks and DOM cues on a shared canvas with explicit progress control.
 ---
 
-# Layered Composition & DOM Cues
+# Compose two sequences
 
-The `ZoetropeComposition` coordinator orchestrates multiple video sequences on a single canvas, managing shared memory budgets, z-ordering, iris circular masks, and scroll-synced DOM cues.
+Validate each manifest independently. Start from a sized canvas inside a sticky viewport and a tall #scene section. The composition needs a progress driver after initialization. Use the page's existing driver if available.
 
-## Basic Multi-Layer Setup
+```js
+import { ZoetropeComposition } from '@zoetropejs/core';
 
-```typescript
-import { ZoetropeComposition, CompositionLayerConfig, Cue } from '@zoetropejs/core';
-
-const canvas = document.querySelector<HTMLCanvasElement>('#composition-canvas')!;
-
-const layers: CompositionLayerConfig[] = [
-  {
-    id: 'background-base',
-    manifest: '/assets/background/manifest.json',
-    scrollRange: [0.0, 0.8],
-    zIndex: 1,
-    priority: 2, // 2x share of cache budget
-    opacity: [
-      { progress: 0.0, value: 1.0 },
-      { progress: 0.8, value: 0.0, easing: 'easeOut' }
-    ]
-  },
-  {
-    id: 'iris-overlay',
-    manifest: '/assets/foreground/manifest.json',
-    scrollRange: [0.2, 1.0],
-    zIndex: 2,
-    mask: {
-      type: 'circle',
-      x: 0.5,
-      y: 0.5,
-      radius: [
-        { progress: 0.2, value: 0.0 },
-        { progress: 0.6, value: 0.4, easing: 'easeInOut' },
-        { progress: 1.0, value: 1.0 }
-      ]
-    }
-  }
-];
-
-const cues: Cue[] = [
-  {
-    id: 'headline-reveal',
-    start: 0.25,
-    end: 0.55,
-    onEnter: () => document.body.classList.add('act-visible'),
-    onLeave: () => document.body.classList.remove('act-visible'),
-    onProgress: (localProgress) => {
-      // localProgress normalized [0.0 - 1.0] across cue window
-      const el = document.querySelector<HTMLElement>('#progress-bar');
-      if (el) el.style.transform = `scaleX(${localProgress})`;
-    }
-  }
-];
-
+const scene = document.querySelector('#scene');
+const canvas = scene.querySelector('canvas');
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
+function size() {
+  canvas.width = Math.max(1, Math.round(canvas.clientWidth));
+  canvas.height = Math.max(1, Math.round(canvas.clientHeight));
+}
+size();
 const composition = new ZoetropeComposition({
-  canvas,
-  layers,
-  cues,
-  totalMemoryMb: 256
+  canvas, totalMemoryMb: 128,
+  layers: [
+    { id: 'base', manifest: '/assets/base/manifest.json', scrollRange: [0, 1], zIndex: 0 },
+    { id: 'detail', manifest: '/assets/detail/manifest.json', scrollRange: [0.2, 1], zIndex: 1,
+      opacity: [{ progress: 0, value: 0 }, { progress: 1, value: 1 }] },
+  ],
+  cues: [{ start: 0.3, end: 0.7,
+    onEnter: () => scene.classList.add('show-detail'),
+    onLeave: () => scene.classList.remove('show-detail') }],
 });
-
-// Teardown
-window.addEventListener('beforeunload', () => {
+await composition.init();
+function update() {
+  const rect = scene.getBoundingClientRect();
+  composition.setProgress(motion.matches ? 0 : -rect.top / Math.max(1, rect.height - innerHeight));
+}
+function resize() { size(); update(); }
+window.addEventListener('scroll', update, { passive: true });
+window.addEventListener('resize', resize);
+motion.addEventListener('change', update);
+update();
+function dispose() {
+  window.removeEventListener('scroll', update);
+  window.removeEventListener('resize', resize);
+  motion.removeEventListener('change', update);
   composition.destroy();
-});
+}
 ```
 
-## Iris Masking Rules
-
-- **Origin Coordinates (`x`, `y`)**: Normalized `[0.0, 1.0]` where `(0.5, 0.5)` is canvas center.
-- **Radius**: Normalized to `Math.hypot(canvas.width, canvas.height) / 2` so `1.0` guarantees full-canvas coverage at all aspect ratios.
-- **Keyframe Interpolation**: Supports `linear`, `easeIn`, `easeOut`, `easeInOut`.
-
-## Working Reference
-
-Inspect the full implementation in the repository:
-👉 [examples/layered-composition/src/main.ts](../../examples/layered-composition/src/main.ts)
-
+Call dispose on unmount. For a circular mask, radius scales with the shorter canvas dimension. For full centered coverage use half the diagonal divided by that dimension. Test both directions across cue boundaries, resizing and reduced motion. Each layer has a minimum cache allocation of 32 MiB. Measure total memory separately.

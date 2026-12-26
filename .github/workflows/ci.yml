@@ -97,6 +97,9 @@ jobs:
       - name: Verify frame inspector and compare image loading
         run: pnpm bench:loading
 
+      - name: Verify portable starter and frozen-frame detection
+        run: node scripts/test-workflow-browser.mjs
+
       - name: Run scaffold verification
         run: pnpm test:scaffold
 

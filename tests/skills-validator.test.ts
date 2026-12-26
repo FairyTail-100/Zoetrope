@@ -4,7 +4,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { scaffoldProject } from '../scripts/new-project.js';
 import { installSkills } from '../scripts/install-skills.js';
-import { runPreflight } from '../skills/zoetrope-compile-video/scripts/preflight.js';
+import { runPreflight } from '../skills/zoetrope-compile-video/scripts/preflight.mjs';
 
 describe('Part 2 & 3: Agent Skills Specification & Verification', () => {
   const repoRoot = path.resolve(__dirname, '..');
@@ -17,11 +17,13 @@ describe('Part 2 & 3: Agent Skills Specification & Verification', () => {
     'zoetrope-compose',
     'zoetrope-deploy-cloudflare',
     'zoetrope-troubleshoot',
+    'zoetrope-verify',
     'zoetrope-new-project'
   ];
 
-  it('contains exactly the 7 required skills with valid directories', () => {
-    expect(fs.existsSync(skillsDir)).toBe(true);
+  it('contains exactly the 8 required skills with valid directories', () => {
+    expect(fs.readdirSync(skillsDir).filter(name => name.startsWith('zoetrope-')).sort())
+      .toEqual([...expectedSkills].sort());
     for (const skillName of expectedSkills) {
       const skillFolder = path.join(skillsDir, skillName);
       expect(fs.existsSync(skillFolder), `Missing skill folder: ${skillName}`).toBe(true);
@@ -61,26 +63,27 @@ describe('Part 2 & 3: Agent Skills Specification & Verification', () => {
           continue;
         }
         const resolved = path.resolve(path.join(skillsDir, skillName), targetPath);
+        expect(path.relative(path.dirname(skillPath), resolved).startsWith('..')).toBe(false);
         expect(fs.existsSync(resolved), `Broken link in ${skillName}/SKILL.md: ${targetPath}`).toBe(true);
       }
     }
   });
 
   it('verifies all scripts referenced in SKILL.md files exist on disk', () => {
-    const scriptRegex = /(?:tsx|node)\s+([a-zA-Z0-9_\-./]+\.ts)/g;
+    const scriptRegex = /node\s+([a-zA-Z0-9_./-]+\.mjs)/g;
     for (const skillName of expectedSkills) {
       const skillPath = path.join(skillsDir, skillName, 'SKILL.md');
       const content = fs.readFileSync(skillPath, 'utf-8');
       let m;
       while ((m = scriptRegex.exec(content)) !== null) {
         const scriptPath = m[1].trim();
-        const resolved = path.resolve(repoRoot, scriptPath);
+        const resolved = path.resolve(repoRoot, scriptPath.replace(/^\.agents\//, ''));
         expect(fs.existsSync(resolved), `Referenced script missing: ${scriptPath} in ${skillName}`).toBe(true);
       }
     }
   });
 
-  it('runs preflight.ts against a tiny generated clip (0.5s, 160x90)', async () => {
+  it('runs preflight.mjs against a tiny generated clip (0.5s, 160x90)', async () => {
     const artifactsDir = path.join(repoRoot, '.artifacts');
     fs.mkdirSync(artifactsDir, { recursive: true });
     const clipPath = path.join(artifactsDir, 'tiny-preflight.mp4');
@@ -117,12 +120,36 @@ describe('Part 2 & 3: Agent Skills Specification & Verification', () => {
     expect(content).toContain('skills/zoetrope-engine/SKILL.md');
   });
 
+  it('keeps local edits and refuses unrecognized workflow names', async () => {
+    const { installSkillsWithReport } = await import('../skills/install.mjs');
+    const dir = fs.mkdtempSync(path.join(repoRoot, '.artifacts/skills-copy-'));
+    try {
+      const names = ['zoetrope-verify'];
+      const result = installSkillsWithReport(dir, { names });
+      expect(fs.readdirSync(dir)).toEqual(names);
+      const file = path.join(names[0], 'SKILL.md');
+      expect(result.copied).toContain(file);
+      fs.writeFileSync(path.join(dir, file), 'local changes');
+      expect(installSkillsWithReport(dir, { names }).skipped).toEqual([file]);
+      expect(fs.readFileSync(path.join(dir, file), 'utf8')).toBe('local changes');
+      expect(() => installSkillsWithReport(dir, { names: ['unknown'] })).toThrow();
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('tests skills:install script copies skills directory', () => {
     const testDest = path.join(repoRoot, '.artifacts', 'test-skills-install');
     try {
       if (fs.existsSync(testDest)) fs.rmSync(testDest, { recursive: true, force: true });
       const installed = installSkills(testDest);
       expect(fs.existsSync(path.join(installed, 'zoetrope-engine', 'SKILL.md'))).toBe(true);
+      const runner = path.join(installed, 'zoetrope-new-project', 'scripts', 'create.mjs');
+      const target = path.join(installed, 'app with spaces');
+      const create = () => spawnSync(process.execPath, [runner, target], { encoding: 'utf8' });
+      expect(create().status).toBe(0);
+      expect(create().status).not.toBe(0);
+      expect(fs.existsSync(path.join(target, 'main.js'))).toBe(true);
       expect(fs.existsSync(path.join(installed, 'README.md'))).toBe(false);
       expect(fs.existsSync(path.join(installed, 'INDEX.md'))).toBe(false);
     } finally {
@@ -135,7 +162,7 @@ describe('Part 2 & 3: Agent Skills Specification & Verification', () => {
       path.join(repoRoot, 'packages', 'compiler', 'src', 'cli.ts'),
       'utf-8'
     );
-    const cliFlags = new Set<string>();
+    const cliFlags = new Set<string>(['--json', '--deep', '--help'].filter(flag => cliSource.includes("'" + flag + "'")));
     const cliFlagRegex = /getArg\(['"](--?[a-zA-Z0-9-]+)['"]\)|hasFlag\(['"](--?[a-zA-Z0-9-]+)['"]\)|remainingArgs\[i\]\s*===\s*['"](--?[a-zA-Z0-9-]+)['"]/g;
     let flagMatch: RegExpExecArray | null;
     while ((flagMatch = cliFlagRegex.exec(cliSource)) !== null) {

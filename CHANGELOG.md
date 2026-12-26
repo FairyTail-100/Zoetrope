@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+- Added eight independently installable workflow folders, JavaScript preflight and project generation, and a Chromium canvas comparison with frozen-frame regression coverage.
+
 - Added a portable project skill, explicit agent installation, JSON diagnostics and compile results, and consumer tests against installed tarballs.
 
 - Added a frame inspector and a reproducible comparison with eager image loading.

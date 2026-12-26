@@ -4,7 +4,7 @@ Detailed component snippets for React, Next.js (SSR-safe), and Astro.
 
 ## 1. Next.js App Router (SSR-Safe Dynamic Import)
 
-Because HTML Canvas and `window.matchMedia` require a browser runtime, Next.js components must use dynamic loading with `ssr: false`:
+Because HTML Canvas and `window.matchMedia` require a browser runtime, Next.js components can use dynamic loading with `ssr: false`:
 
 ```tsx
 // components/ZoetropeScrollPlayer.tsx
@@ -49,7 +49,7 @@ const { manifestUrl } = Astro.props;
 ---
 <div class="scroll-wrapper" style="height: 300vh; position: relative;">
   <div style="position: sticky; top: 0; width: 100vw; height: 100vh;">
-    <canvas id="zoetrope-canvas" style="width: 100%; height: 100%; display: block;"></canvas>
+    <canvas id="zoetrope-canvas" data-manifest={manifestUrl} style="width: 100%; height: 100%; display: block;"></canvas>
   </div>
 </div>
 
@@ -59,17 +59,16 @@ const { manifestUrl } = Astro.props;
   const canvas = document.getElementById('zoetrope-canvas') as HTMLCanvasElement;
   if (canvas) {
     const engine = new Zoetrope({
-      manifest: '/assets/hero/manifest.json',
+      manifest: canvas.dataset.manifest!,
       canvas,
       renderer: { fit: 'cover' }
     });
 
     await engine.init();
 
-    window.addEventListener('beforeunload', () => {
+    document.addEventListener('astro:before-swap', () => {
       engine.destroy();
-    });
+    }, { once: true });
   }
 </script>
 ```
-

@@ -8,7 +8,15 @@ Turn a short video into a scroll-controlled canvas. Compile responsive image seq
 
 *Chromium recording on one machine. The demo below recompiles this recording, so it includes the recorded motion.*
 
-**Working with a coding agent?** [Install the project skill](documentation/agents.md) or [read its instructions](packages/compiler/skills/zoetrope/SKILL.md). The checkout includes JSON diagnostics, compilation and validation. The published rc.1 supports JSON validation only.
+## Give your coding agent the workflow
+
+[Eight reusable skills](skills/INDEX.md) cover planning, scaffolding, compilation, integration, layered sequences, verification, debugging and deployment. From your app directory, with a Zoetrope checkout next to it, run:
+
+```sh
+node ../Zoetrope/skills/install.mjs .agents/skills
+```
+
+Try asking *“Use Zoetrope to turn media/product.mp4 into a scroll reveal. Verify the canvas against the expected frames in both directions and show me the results.”* The [JavaScript starter](skills/zoetrope-new-project) and [pixel verifier](skills/zoetrope-verify) work outside the monorepo. [Installation options and dependencies](documentation/agents.md). The published rc.1 CLI supports JSON validation only.
 
 **Want to contribute?** Pick a [good first issue](https://github.com/FairyTail-100/Zoetrope/labels/good%20first%20issue), [propose an idea](https://github.com/FairyTail-100/Zoetrope/discussions) or [send a pull request](CONTRIBUTING.md).
 
@@ -93,6 +101,7 @@ pnpm typecheck
 pnpm lint
 pnpm test
 pnpm test:skills
+pnpm test:workflows
 pnpm bench:loading
 pnpm pack:all
 pnpm test:packages
